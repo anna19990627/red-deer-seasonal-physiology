@@ -1,4 +1,69 @@
-.Rproj.user
-.Rhistory
-.RData
-.Ruserdata
+
+# ============================================================
+# DEFAULT: Ignore everything
+# ============================================================
+*
+!*/
+
+# ============================================================
+# R CODE
+# ============================================================
+!*.R
+!*.Rmd
+!*.Rproj
+
+# ============================================================
+# QUARTO AND SUPPLEMENTARY MATERIAL
+# ============================================================
+!*.qmd
+!_quarto.yml
+!_quarto.yaml
+
+# Keep contents of these source folders
+!/supplement/**
+
+# ============================================================
+# PROJECT DOCUMENTATION
+# ============================================================
+!.gitignore
+!README.md
+
+# ============================================================
+# RENV - Reproducible package environment
+# ============================================================
+!.Rprofile
+!renv.lock
+!renv/activate.R
+!renv/settings.json
+
+# ============================================================
+# ALWAYS IGNORE: Generated files and sensitive datasets
+# ============================================================
+
+# targets pipeline cache
+**/_targets/
+
+# renv installed packages
+**/renv/library/
+**/renv/staging/
+
+# RStudio
+**/.Rproj.user/
+
+# Quarto-generated files
+**/.quarto/
+**/*_files/
+**/*_cache/
+
+# Research data and analysis outputs
+**/raw_data/
+**/clean_data/
+**/outputs/
+
+# Generated and potentially sensitive files
+**/*.html
+**/*.docx
+**/*.rds
+**/*.RData
+**/*.csv
+**/*.xlsx
