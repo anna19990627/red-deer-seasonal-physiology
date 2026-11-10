@@ -1,0 +1,98 @@
+# Legacy manuscript text: retained for author review
+
+This material is copied from the uploaded supplement. It is not included in the
+restructured supplement because the corresponding analyses have not yet been
+ported to the new targets pipeline, or the text describes an older model structure.
+No new results have been inserted in its place.
+
+## Earlier diel metrics paragraph
+
+Diel trajectories were predicted at 15-min intervalsthroughout the 24-h cycle for every day of the year.
+This resolution was used to approximate the extrema of the continuous fitted curves.
+Diel amplitude was calculated as the difference between the maximum and minimum predicted value within each day.
+The days with the largest and smallest fitted diel amplitudes were identified for each physiological response.
+
+## Earlier sex-specific analysis
+
+For each physiological response, we compared four candidate models: random effects only, the full temporal model without sex, the temporal model with a constant mean sex difference, and a model with sex-specific annual trajectories.
+The latter included a parametric sex effect and separate cyclic day-of-year smooths for females and males, while the diel smooth and hour-by-day-of-year interaction remained shared.
+
+Annual trajectories were predicted separately for each sex and averaged equally across the 24-h cycle.
+Female–male differences were calculated directly from the corresponding linear predictor matrices.
+To characterise autumn variation, we identified the largest female–male difference during September and October.
+We also identified the fitted male $f_{\mathrm{H}}$ minimum between 1 September and 10 October and the subsequent local maximum between 11 October and 15 November.
+Confidence intervals for these estimates were conditional on the selected dates and did not account for uncertainty in the timing of the extrema.
+
+## Earlier HFI analysis
+
+The Global 100-m Terrestrial Human Footprint dataset (HFP-100) ranges from 0 (minimal human pressure) to 50 (high human pressure; Gassert et al., 2022).
+HFI exposure was calculated at the animal-day level using the median of valid GPS locations.
+Summer and winter were analysed separately to reduce confounding between seasonal physiological variation and seasonal movements between areas with different levels of human influence.
+
+For each response and season, all candidate models included a cyclic hour-of-day smooth, a smooth of day within the respective season, an hour-by-season-day interaction, and random intercepts for population and individual identity.
+Models differed in whether they included no HFI association, a constant mean difference between HFI classes, or an additional HFI-specific cyclic hour-of-day smooth.
+
+Diel trajectories were predicted at 15-min intervals and averaged equally across days within each season.
+For each HFI class, we calculated the predicted 24-h mean, daily minimum, daily maximum and diel amplitude.
+High-minus-low contrasts were calculated across the diel cycle, together with differences in 24-h means and diel amplitudes.
+Activity was modelled separately to examine whether HFI-associated physiological patterns coincided with behavioural redistribution.
+
+## Earlier winter-feeding analysis
+
+Dates from different years were aligned to a common continuous winter-phase axis beginning on 1 November.
+Hour of day was represented by a cyclic smooth, whereas winter phase was modelled using a non-cyclic cubic regression spline because the analysis covered only part of the annual cycle.
+
+For each physiological response, three candidate models were compared: a model without feeding status, a model with a constant mean difference between feeding regimes, and a model additionally allowing separate winter-phase smooths for fed and unfed animals.
+All models retained a shared diel smooth, a shared hour-by-winter-phase interaction and random intercepts for population and individual identity.
+
+Predicted trajectories were averaged equally across the 24-h cycle.
+Primary summaries focused on December–February and included the minimum and mean predicted values for each feeding regime, the mean fed-minus-unfed contrast and the maximum daily contrast.
+The mean difference across November–March was calculated as a secondary summary.
+
+## Earlier seasonal result captions
+
+
+
+The following models include ordered-factor by-smooths representing group-specific deviations from reference seasonal trajectories.
+Their common annual smooths are reference-group functions, not unadjusted species-wide means.
+Winter feeding is observational and is not independently represented within most populations.
+
+### Seasonal modulation of stationary heart rate
+
+**Table S12. Summary of the final generalized additive mixed model describing seasonal variation in stationary heart rate (**$f_{\mathrm{H}}$) in free-ranging red deer.
+The model included supplementary winter feeding, sex and population as predictors of mean heart rate, together with a common annual smooth and feeding-, sex- and population-specific annual deviations.
+Hour of day was modelled using a cyclic smooth, and a tensor-product interaction captured seasonal modulation of the diel rhythm.
+Individual identity was included as a random intercept.
+The model was fitted using fast restricted maximum likelihood (fREML) with a Gaussian error distribution and an AR(1) residual structure.
+Parametric coefficient estimates and smooth-term statistics are presented below.
+
+**Parametric coefficients**
+
+**Smooth terms**
+
+**Notes.** Reference categories were unfed females in Rätikon.
+Parametric coefficients describe differences in the modelled level relative to these categories.
+Annual deviations describe differences in the shape of seasonal trajectories relative to the corresponding reference group.
+The diel smooth and its interaction with day of year were shared across feeding regimes, sexes and populations.
+*edf* denotes effective degrees of freedom.
+
+### Seasonal modulation of rumen temperature
+
+**Table S13. Summary of the final generalized additive mixed model describing seasonal variation in rumen temperature (**$T_{\mathrm{b}}$) in free-ranging red deer.
+The model included winter feeding, sex and population as predictors of mean rumen temperature, together with a common annual smooth and feeding-, sex- and population-specific annual deviations.
+Hour of day was modelled using a cyclic smooth, and a tensor-product interaction represented seasonal changes in diel rhythms.
+Individual identity was included as a random intercept.
+The model was fitted using fast restricted maximum likelihood (fREML) with a Gaussian error distribution and an AR(1) residual structure.
+Parametric coefficient estimates and smooth-term statistics are presented below.
+
+<!-- Check that the saved TB model uses M7 (feeding, sex, population deviations) before submitting. -->
+
+**Parametric coefficients**
+
+**Smooth terms**
+
+**Notes.** Reference categories were unfed females in Rätikon.
+Parametric coefficients describe differences in the modelled level relative to these categories.
+Annual deviations describe differences in the shape of seasonal trajectories relative to the corresponding reference group.
+The diel smooth and its interaction with day of year were shared across feeding regimes, sexes and populations.
+*edf* denotes effective degrees of freedom.

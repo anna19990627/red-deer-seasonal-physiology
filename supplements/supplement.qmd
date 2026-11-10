@@ -2,374 +2,55 @@
 title: "Supplementary Material"
 subtitle: "Seasonal physiology in free-ranging red deer varies with sex and anthropogenic context"
 format:
-  html: default
+  html:
+    toc: true
+    toc-depth: 3
   docx: default
 execute:
   echo: false
   warning: false
   message: false
-editor: 
-  markdown: 
+editor:
+  markdown:
     wrap: sentence
 ---
+
+<!-- Render this main file, not the individual section files. -->
+<!-- Sections are included relative to this supplements/ directory. -->
+
 ```{r}
 #| label: report-setup
 #| include: false
 
-library(dplyr)
-
+library(mgcv)
+library(ggplot2)
 source("R/report_helpers.R")
 
-overview <- read_csv("../outputs/data_summary/population_overview.csv", show_col_types = FALSE)
-
-support <- readr::read_csv(
-  "../outputs/data_summary/analysis_sample_support.csv",
-  show_col_types = FALSE
-)
-
-models <- list(
-  activity = targets::tar_read(
-    temporal_activity_final, store = "../_targets"
-  ),
-  hr = targets::tar_read(
-    temporal_hr_final, store = "../_targets"
-  ),
-  tb = targets::tar_read(
-    temporal_tb_final, store = "../_targets"
-  )
-)
-
+# Read completed targets. Rendering never refits a model.
+report <- load_report_data(store = "../_targets")
 ```
 
 # Supplement I. Methods
 
-**Table S1. Overview of study populations.** For each population, the table reports the study period, numbers of females and males, sampling effort in animal-days, supplementary winter-feeding regime, and Human Footprint Index (HFI; median and minimum–maximum).
-Values are derived from the complete prepared dataset before analysis-specific filtering.
-HFI summaries are calculated from animal-day medians; sample sizes may therefore differ from subsequent response-specific analyses.
+{{< include sections/_01_methods.qmd >}}
 
-```{r}
-#| label: population-overview-table
-create_overview_table(overview)
-```
+# Supplement II. Model selection
 
-## Analysis-specific data preparation
-
-Data were filtered separately for heart rate, rumen temperature and activity.
-We retained animal-days with at least one valid observation in each of four 6-h periods.
-Temporal and HFI analyses used hourly medians, whereas seasonal analyses used one daily median per animal.
-HFI analyses were restricted to summer and winter, with HFI exposure classified using the animal-day median.
-
-**Table S2. Sample sizes for the temporal models.** Number of individuals and retained hourly records for each response and sex.
-
-```{r}
-#| label: temporal-sample-table
-show_support("temporal")
-```
-
-**Table S3. Sample sizes for the seasonal-modulation models.** Number of individuals and retained animal-day medians for each response and sex.
-
-```{r}
-#| label: seasonal-sample-table
-show_support("seasonal")
-```
-
-**Table S4. Sample sizes for the HFI analyses.** Number of individuals and retained hourly records for each response, sex and season.
-
-```{r}
-#| label: hfi-sample-table
-show_support("hfi")
-```
-
-**Sensor recording and data preprocessing**
-
-Animals carried VECTRONIC Aerospace GPS collars and cylindrical rumen-located transmitters measuring 22 × 80 mm and weighing approximately 100 g.
-The rumen transmitters recorded temperature every 3 min using a thermistor and detected cardiac-associated vibrations using a biaxial acceleration sensor.
-$f_{\mathrm{H}}$ was calculated from the intervals between cardiac-associated acceleration peaks during 3-min recording windows.
-Successive windows were generally separated by 3-min pauses, except in Rätikon, where pauses lasted 12 min.
-Collar activity was recorded using a triaxial vibration switch sampled once per second, with the percentage of activations calculated for each 3-min interval (Signer et al., 2010).
-
-After excluding the first three days following deployment, $f_{\mathrm{H}}$ measurements were processed using the FIWI Ruminal Heart Rate Data Filter to remove signals inconsistent with reliable cardiac detection.
-Remaining artefacts were removed using the boxfilter procedure (Ruf et al., 2024), an upper physiological plausibility limit of 120 bpm and visual inspection of individual time series.
-Rumen-temperature records were similarly screened using boxfilter and inspected for abrupt shifts, terminal sensor drift and implausible extremes.
-Activity records were screened for implausible values and device-failure periods.
-
-GPS data were cleaned separately for each population.
-Locations with missing coordinates, exact duplicate fixes or implausible movement spikes were removed using a two-stage movement-based filter following Bjørneraas et al. (2010).
-Cleaned GPS locations were restricted to the corresponding deployment periods and linked to the sensor data.
-Physiological and activity measurements were subsequently aggregated to individual hourly medians, retaining the number of underlying measurements for each response.
-
-**Model fitting and diagnostics**
-
-Data processing and visualisation were performed using tidyverse version 2.0.0 (Wickham & RStudio, 2023).
-Within each candidate model set, models were fitted to identical datasets using maximum likelihood, without an AR(1) structure and with the same initial basis dimensions (k = 6).
-Selected models were subsequently refitted using fast restricted maximum likelihood with an AR(1) residual structure.
-Basis dimensions were increased where gam.check() indicated insufficient flexibility, and models were refitted until there was no evidence that the chosen basis dimensions constrained the fitted smooths.
-
-The AR(1) structure accounted for residual autocorrelation within continuous hourly sequences from the same individual.
-A new sequence was initiated at the beginning of each animal's record and after recording gaps exceeding 3 h.
-The AR(1) correlation parameter was selected by examining residual autocorrelation and retained when it substantially reduced lag-1 correlation without introducing pronounced negative autocorrelation.
-
-Model adequacy was evaluated using gam.check(), concurvity diagnostics and comparisons of lag-1 residual autocorrelation before and after incorporating the AR(1) structure.
-
-**Quantification of annual and diel physiological patterns**
-
-Annual trajectories were predicted for every day of the year and averaged equally across the 24-h cycle.
-Annual amplitude was calculated as the difference between the fitted maximum and minimum.
-Seasonal transitions were defined as the intervals between 20% and 80% completion of the corresponding fitted change, allowing transition durations to be compared independently of absolute response magnitude (Richardson et al., 2012; Savoy & Mackay, 2015).
-For $f_{\mathrm{H}}$, we characterised the spring increase, post-peak decline towards the autumn turning point and subsequent winter decline.
-For $T_{\mathrm{b}}$, we characterised the spring and autumn transitions and the periods within the upper and lower 20% of the annual range.
-
-Diel trajectories were predicted at 15-min intervals throughout the 24-h cycle for every day of the year.
-This resolution was used to approximate the extrema of the continuous fitted curves.
-Diel amplitude was calculated as the difference between the maximum and minimum predicted value within each day.
-The days with the largest and smallest fitted diel amplitudes were identified for each physiological response.
-
-**Sex-specific seasonal trajectories**
-
-For each physiological response, we compared four candidate models: random effects only, the full temporal model without sex, the temporal model with a constant mean sex difference, and a model with sex-specific annual trajectories.
-The latter included a parametric sex effect and separate cyclic day-of-year smooths for females and males, while the diel smooth and hour-by-day-of-year interaction remained shared.
-
-Annual trajectories were predicted separately for each sex and averaged equally across the 24-h cycle.
-Female–male differences were calculated directly from the corresponding linear predictor matrices.
-To characterise autumn variation, we identified the largest female–male difference during September and October.
-We also identified the fitted male $f_{\mathrm{H}}$ minimum between 1 September and 10 October and the subsequent local maximum between 11 October and 15 November.
-Confidence intervals for these estimates were conditional on the selected dates and did not account for uncertainty in the timing of the extrema.
-
-**Associations with the Human Footprint Index**
-
-The Global 100-m Terrestrial Human Footprint dataset (HFP-100) ranges from 0 (minimal human pressure) to 50 (high human pressure; Gassert et al., 2022).
-HFI exposure was calculated at the animal-day level using the median of valid GPS locations.
-Summer and winter were analysed separately to reduce confounding between seasonal physiological variation and seasonal movements between areas with different levels of human influence.
-
-For each response and season, all candidate models included a cyclic hour-of-day smooth, a smooth of day within the respective season, an hour-by-season-day interaction, and random intercepts for population and individual identity.
-Models differed in whether they included no HFI association, a constant mean difference between HFI classes, or an additional HFI-specific cyclic hour-of-day smooth.
-
-Diel trajectories were predicted at 15-min intervals and averaged equally across days within each season.
-For each HFI class, we calculated the predicted 24-h mean, daily minimum, daily maximum and diel amplitude.
-High-minus-low contrasts were calculated across the diel cycle, together with differences in 24-h means and diel amplitudes.
-Activity was modelled separately to examine whether HFI-associated physiological patterns coincided with behavioural redistribution.
-
-**Associations with supplementary winter feeding**
-
-Dates from different years were aligned to a common continuous winter-phase axis beginning on 1 November.
-Hour of day was represented by a cyclic smooth, whereas winter phase was modelled using a non-cyclic cubic regression spline because the analysis covered only part of the annual cycle.
-
-For each physiological response, three candidate models were compared: a model without feeding status, a model with a constant mean difference between feeding regimes, and a model additionally allowing separate winter-phase smooths for fed and unfed animals.
-All models retained a shared diel smooth, a shared hour-by-winter-phase interaction and random intercepts for population and individual identity.
-
-Predicted trajectories were averaged equally across the 24-h cycle.
-Primary summaries focused on December–February and included the minimum and mean predicted values for each feeding regime, the mean fed-minus-unfed contrast and the maximum daily contrast.
-The mean difference across November–March was calculated as a secondary summary.
-
-# Supplement II. Model fitting
-
-## Temporal variation in stationary heart rate
-
-**Table S2. Model selection for temporal variation in stationary heart rate (**$f_{\mathrm{H}}$).
-Candidate generalized additive mixed models (GAMMs) were fitted to identical datasets using maximum likelihood.
-Models differed in their inclusion of day-of-year (DOY), hour-of-day (Hour), and their tensor-product interaction.
-All models included random intercepts for population and individual identity.
-ΔAIC is calculated relative to the best-supported model, and Akaike weights indicate the relative support for each candidate model.
-Deviance reduction is expressed relative to the random-effects-only model.
-
-**Table S3. Targeted model comparisons for temporal variation in stationary heart rate (**$f_{\mathrm{H}}$).
-Comparisons evaluate the inclusion of annual variation, diel variation, and seasonal modulation of the diel rhythm.
-Deviance reductions and approximate p-values were obtained from comparisons of nested GAMMs fitted using maximum likelihood.
-Because annual and diel terms may explain overlapping variation, their individual deviance reductions depend on the order in which they are added.
-
-## Temporal variation in rumen temperature
-
-**Table S4. Model selection for temporal variation in rumen temperature (**$T_{\mathrm{b}}$).
-Candidate GAMMs were fitted to identical data using maximum likelihood.
-Models differed in their inclusion of cyclic day-of-year and hour-of-day smooths and their tensor-product interaction.
-All models included random intercepts for population and animal identity nested within population.
-ΔAIC is calculated relative to the best-supported model.
-Reduction versus RE-only gives the percentage reduction in residual deviance relative to the random-effects-only model.
-
-**Table S5. Targeted nested-model comparisons for temporal variation in rumen temperature (**$T_{\mathrm{b}}$).
-Deviance tests evaluate the addition of annual variation, diel variation, and seasonal modulation of the diel rhythm.
-Because annual and diel effects share some explanatory variation, their individual deviance reductions depend on the order in which they are added.
+{{< include sections/_02_model_selection.qmd >}}
 
 # Supplement III. Modelling results
 
-The temporal-only models first describe annual and diel physiological organisation across the sampled populations.
-The subsequent models examine how the annual trajectories differ among sex, supplementary winter-feeding regimes and populations.
-The temporal-only models include population and individual random intercepts but no sex- or feeding-specific annual effects.
-
 ## Baseline temporal organisation
 
-### Activity
+The temporal-only models describe annual and diel physiological organisation across the sampled populations.
+They include population and individual random intercepts, without sex- or feeding-specific annual effects.
 
-Model adequacy was evaluated using basis-dimension checks, concurvity diagnostics, residual distributions and residual autocorrelation before and after incorporating an AR(1) correlation structure.
+{{< include sections/_03_activity.qmd >}}
 
-**Table Sx. Final temporal activity model.**
+{{< include sections/_04_heart_rate.qmd >}}
 
-```{r}
-#| label: activity-summary
-#| results: asis
+{{< include sections/_05_rumen_temperature.qmd >}}
 
-show_model_summary(models$activity, "Activity")
-```
-
-**Table Sx. Model diagnostics for the final temporal activity GAMM.** The model was fitted using fast restricted maximum likelihood (fREML).
-The k-index summarises basis-dimension adequacy for the temporal smooths.
-Residual autocorrelation was evaluated using consecutive observations within uninterrupted recording sequences.
-
-```{r} 
-#| label: activity-validation
-#| results: asis
-
-show_validation("activity")
-```
-
-```{r} 
-#| label: fig-activity-qq
-#| fig-cap: "Normal Q–Q plot of AR(1)-adjusted residuals for the temporal activity model."
-
-plot_temporal_qq(models$activity, "Activity")
-```
-
-### Stationary heart rate
-
-Model adequacy was evaluated using basis-dimension checks, concurvity diagnostics, residual distributions and residual autocorrelation before and after incorporating an AR(1) correlation structure.
-
-**Table Sx. Summary of the temporal-only generalized additive mixed model for stationary heart rate (**$f_{\mathrm{H}}$).
-The model described annual and diel variation using day-of-year and hour-of-day smooths and their interaction, with population and individual random intercepts.
-It was fitted using fast restricted maximum likelihood with a Gaussian error distribution and an AR(1) residual structure.
-No sex- or feeding-specific effects were included.
-The parametric coefficients, smooth-term statistics and overall fit are reported below.
-```{r} 
-#| label: hr-summary
-#| results: asis
-
-show_model_summary(models$hr, "Heart rate")
-```
-
-**Table Sx. Model diagnostics for the final temporal heart rate GAMM.** The model was fitted using fast restricted maximum likelihood (fREML).
-The k-index summarises basis-dimension adequacy for the temporal smooths.
-Residual autocorrelation was evaluated using consecutive observations within uninterrupted recording sequences.
-```{r} 
-#| label: hr-validation
-#| results: asis
-
-show_validation("hr")
-```
-
-```{r} 
-#| label: fig-hr-qq
-#| fig-cap: "Normal Q–Q plot for the temporal heart-rate model."
-
-plot_temporal_qq(models$hr, "Heart rate")
-```
-
-**Table S9. Model-derived summary metrics describing annual and diel heart-rate cycles in free-ranging red deer.** Annual metrics were calculated from model predictions averaged equally across the 24-h cycle, excluding population and individual random effects.
-Seasonal transitions were defined by the central 20–80% of the fitted change.
-Diel amplitude was calculated as the difference between the daily maximum and minimum predicted heart rate.
-Approximate 95% confidence intervals were obtained from 2,000 simulations of model coefficients and their covariance matrix.
-Annual extrema and transition dates were recalculated for each simulation.
-Confidence intervals for the largest and smallest diel amplitudes are conditional on the selected days.
-
-**Figure S1. Observed and model-predicted annual variation in stationary heart rate (**$f_{\mathrm{H}}$) in free-ranging red deer.
-Grey points represent observed daily heart-rate summaries, calculated as the median within each hour of day followed by averaging across available hours.
-Days with fewer than 18 observed hours were excluded from the displayed observations.
-The black line represents the model-predicted annual trajectory averaged equally across the 24-h cycle, excluding population- and individual-level random effects.
-The grey shaded band represents approximate pointwise 95% confidence intervals.
-
-
-
-
-### Rumen temperature
-
-
-Model adequacy was evaluated using basis-dimension checks, concurvity diagnostics, residual distributions and residual autocorrelation before and after incorporating an AR(1) correlation structure.
-
-**Table Sx. Summary of the temporal-only generalized additive mixed model for rumen temperature (**$T_{\mathrm{b}}$).
-The model described annual and diel variation using day-of-year and hour-of-day smooths and their interaction, with population and individual random intercepts.
-It was fitted using fast restricted maximum likelihood with a Gaussian error distribution and an AR(1) residual structure.
-No sex- or feeding-specific effects were included.
-The parametric coefficients, smooth-term statistics and overall fit are reported below.
-```{r} 
-#| label: tb-summary
-#| results: asis
-
-show_model_summary(models$hr, "Heart rate")
-```
-
-**Table Sx. Model diagnostics for the final temporal for rumen temperature GAM (**$T_{\mathrm{b}}$).** The model was fitted using fast restricted maximum likelihood (fREML).
-The k-index summarises basis-dimension adequacy for the temporal smooths.
-Residual autocorrelation was evaluated using consecutive observations within uninterrupted recording sequences.
-```{r} 
-#| label: tb-validation
-#| results: asis
-
-show_validation("hr")
-```
-
-```{r} 
-#| label: fig-tb-qq
-#| fig-cap: "Normal Q–Q plot for the temporal heart-rate model."
-
-plot_temporal_qq(models$hr, "Heart rate")
-```
-
-
-
-
-**Table S11. Model-derived summary metrics describing annual and diel rumen temperature cycles in free-ranging red deer.** Annual metrics were calculated from model predictions averaged equally across the 24-h cycle, excluding population and individual random effects.
-Seasonal transitions were defined by the central 20–80% of the fitted change.
-Diel amplitude was calculated as the difference between the daily maximum and minimum predicted rumen temperature.
-Approximate 95% confidence intervals were obtained from 2,000 simulations of model coefficients and their covariance matrix.
-Annual extrema and transition dates were recalculated for each simulation.
-Confidence intervals for the largest and smallest diel amplitudes are conditional on the selected days.
-
-**Figure S2. Observed and model-predicted annual variation in rumen temperature (**$T_{\mathrm{b}}$) in free-ranging red deer.
-Grey points show observed daily rumen-temperature summaries, and the black line shows the model-predicted annual trajectory averaged across the 24-h cycle with population and individual random effects excluded.
-The grey band represents approximate pointwise 95% confidence intervals.
-
-<!-- Check the observation aggregation/filtering in the TB source script before submitting. -->
-
-## Modulation of annual physiology by sex, winter feeding and population
-
-The following models include ordered-factor by-smooths representing group-specific deviations from reference seasonal trajectories.
-Their common annual smooths are reference-group functions, not unadjusted species-wide means.
-Winter feeding is observational and is not independently represented within most populations.
-
-### Seasonal modulation of stationary heart rate
-
-**Table S12. Summary of the final generalized additive mixed model describing seasonal variation in stationary heart rate (**$f_{\mathrm{H}}$) in free-ranging red deer.
-The model included supplementary winter feeding, sex and population as predictors of mean heart rate, together with a common annual smooth and feeding-, sex- and population-specific annual deviations.
-Hour of day was modelled using a cyclic smooth, and a tensor-product interaction captured seasonal modulation of the diel rhythm.
-Individual identity was included as a random intercept.
-The model was fitted using fast restricted maximum likelihood (fREML) with a Gaussian error distribution and an AR(1) residual structure.
-Parametric coefficient estimates and smooth-term statistics are presented below.
-
-**Parametric coefficients**
-
-**Smooth terms**
-
-**Notes.** Reference categories were unfed females in Rätikon.
-Parametric coefficients describe differences in the modelled level relative to these categories.
-Annual deviations describe differences in the shape of seasonal trajectories relative to the corresponding reference group.
-The diel smooth and its interaction with day of year were shared across feeding regimes, sexes and populations.
-*edf* denotes effective degrees of freedom.
-
-### Seasonal modulation of rumen temperature
-
-**Table S13. Summary of the final generalized additive mixed model describing seasonal variation in rumen temperature (**$T_{\mathrm{b}}$) in free-ranging red deer.
-The model included winter feeding, sex and population as predictors of mean rumen temperature, together with a common annual smooth and feeding-, sex- and population-specific annual deviations.
-Hour of day was modelled using a cyclic smooth, and a tensor-product interaction represented seasonal changes in diel rhythms.
-Individual identity was included as a random intercept.
-The model was fitted using fast restricted maximum likelihood (fREML) with a Gaussian error distribution and an AR(1) residual structure.
-Parametric coefficient estimates and smooth-term statistics are presented below.
-
-<!-- Check that the saved TB model uses M7 (feeding, sex, population deviations) before submitting. -->
-
-**Parametric coefficients**
-
-**Smooth terms**
-
-**Notes.** Reference categories were unfed females in Rätikon.
-Parametric coefficients describe differences in the modelled level relative to these categories.
-Annual deviations describe differences in the shape of seasonal trajectories relative to the corresponding reference group.
-The diel smooth and its interaction with day of year were shared across feeding regimes, sexes and populations.
-*edf* denotes effective degrees of freedom.
+<!-- Future results: add the seasonal and HFI section includes here once their
+     model-fitting targets exist. The two draft section files are supplied but
+     deliberately not included in the rendered document yet. -->

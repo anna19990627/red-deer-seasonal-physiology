@@ -1,7 +1,13 @@
-# Analysis-specific data preparation for red deer physiology.
-# This script defines functions only; targets runs them on demand.
-# Depends on helper functions/constants in R/data_summary.R.
-# Source data are the already-cleaned hourly summaries in final_df.rds.
+# =============================================================================
+# ANALYSIS-SPECIFIC DATA PREPARATION
+# =============================================================================
+# Temporal: hourly responses. Seasonal: daily medians. HFI: hourly responses.
+# Construct the datasets used for statistical modelling
+# All branches apply the existing response-specific four-quarter coverage rule.
+# Uses RESPONSE_COLUMNS and utility functions defined in data_summary.R.
+# Functions only: sourcing this file does not run analyses.
+
+# 0. Response counts and reference categories ----------------------------------
 
 RESPONSE_N_COLUMNS <- c(
   HR = "HeartRate_n",
@@ -9,15 +15,13 @@ RESPONSE_N_COLUMNS <- c(
   activity = "ActivityPercent_n"
 )
 
-# Rätikon is the reference population for the ordered-factor by-smooths.
 POPULATION_REFERENCE_ORDER <- c(
   "raetikon", "allentsteig", "black_forest", "czechia",
   "kaprun", "switzerland"
 )
 
-# Attach model-specific variables that were intentionally excluded from the
-# lightweight inventory dataframe, without dropping spring/autumn observations.
-# The inventory target must preserve original row order and number of rows.
+# 1. Attach modelling variables to the unchanged row inventory -----
+
 prepare_model_input <- function(raw_data, data_with_coverage) {
   required <- c("datetime", "season_day")
   missing <- setdiff(required, names(raw_data))
@@ -65,10 +69,9 @@ prepare_model_input <- function(raw_data, data_with_coverage) {
   x
 }
 
-# Create *one* modelling dataset for one response and one analysis.
-# Keep hourly medians for the continuous hour-of-day GAM smooths.
-# The four quarters are an eligibility rule, NOT a four-point time series.
-# For example: make_model_data(model_input, "HR", "seasonal")
+
+# 2. Create one analysis dataset for one response ------------------
+
 make_model_data <- function(model_input, response,
                             analysis = c("temporal", "seasonal", "hfi"),
                             season = NULL) {
@@ -120,13 +123,13 @@ make_model_data <- function(model_input, response,
   d$population_by <- ordered(as.character(d$population),
                              levels = population_levels)
   d$HFI_class <- factor(d$HFI_class, levels = c("Low HFI", "High HFI"))
-  
+
   # The AR(1) start vector MUST be recomputed after filtering and sorting.
   # Note: the AR1 rho used by bam is observation-index based, not elapsed-time
   # based. Compare residual ACF for different time-gap bins during validation.
   # SEASONAL: one median per animal-day
   if (analysis == "seasonal") {
-    
+
     d <- d %>%
       group_by(
         population, ID, sex, winter_feeding,
@@ -146,10 +149,10 @@ make_model_data <- function(model_input, response,
         w = 1
       ) %>%
       ungroup()
-    
+
     return(d)
   }
-  
+
   # TEMPORAL & HFI: retain hourly observations
   d <- d %>%
     arrange(ID, datetime) %>%
@@ -161,12 +164,23 @@ make_model_data <- function(model_input, response,
       AR_start = is.na(dt_hours) | dt_hours > 3 | dt_hours <= 0
     ) %>%
     ungroup()
-  
+
   d
 }
 
-# Audit table: counts correspond EXACTLY to the output of make_model_data().
-# Avoid storing 12 very large filtered copies in the targets cache for now.
+
+# 3. Combine summer and winter; retain hourly response records -----
+
+make_hfi_data <- function(model_input, response) {
+  dplyr::bind_rows(
+    make_model_data(model_input, response, "hfi", "Summer"),
+    make_model_data(model_input, response, "hfi", "Winter")
+  )
+}
+
+
+# 4. Audit the exact model-ready datasets --------------------------
+
 summarise_model_samples <- function(model_input) {
   analyses <- tibble::tibble(
     analysis = c("temporal", "seasonal", "hfi", "hfi"),
@@ -194,7 +208,9 @@ summarise_model_samples <- function(model_input) {
   })
 }
 
-# A small preflight report for issues that must be checked before GAM fitting.
+
+# 5. Check input keys, time variables and HFI ----------------------
+
 model_preflight <- function(model_input) {
   valid_times <- !is.na(model_input$ID) & !is.na(model_input$datetime)
   valid_keys <- model_input[which(valid_times), , drop = FALSE]
@@ -213,6 +229,9 @@ model_preflight <- function(model_input) {
   )
 }
 
+
+# 6. Export preparation and preflight reports ----------------------
+
 write_model_preparation_reports <- function(samples, qc,
                                             folder = "outputs/data_summary") {
   dir.create(folder, showWarnings = FALSE, recursive = TRUE)
@@ -221,75 +240,4 @@ write_model_preparation_reports <- function(samples, qc,
   readr::write_csv(samples, f1, na = "")
   readr::write_csv(qc, f2, na = "")
   c(f1, f2)
-}
-
-# Optional sensitivity-only helper: one median per 6-hour quarter.
-# Never fit a cyclic Hour GAM with k=6+ to just four quarter values per day.
-make_quarter_medians <- function(model_input, response,
-                                 analysis = "seasonal", season = NULL) {
-  d <- make_model_data(model_input, response, analysis, season)
-  d |>
-    dplyr::group_by(population, ID, date, quarter) |>
-    dplyr::summarise(
-      quarter_median = stats::median(y),
-      n_hourly_records = dplyr::n(),
-      .groups = "drop"
-    )
-}
-
-# Supplementary sample-support tables from the EXACT modelling subsets.
-# Automatically loaded by tar_source("R").
-
-count_model_support <- function(data, response, group_cols) {
-  data |>
-    dplyr::mutate(
-      response = response,
-      population = as.character(population),
-      sex = dplyr::coalesce(as.character(sex), "Unknown"),
-      season = as.character(season),
-      HFI_class = as.character(HFI_class)
-    ) |>
-    dplyr::group_by(dplyr::across(dplyr::all_of(c(group_cols, "response")))) |>
-    dplyr::summarise(
-      n_animals = dplyr::n_distinct(ID),
-      n_records = dplyr::n(),
-      .groups = "drop"
-    )
-}
-
-make_supplement_support_tables <- function(model_input) {
-  responses <- names(RESPONSE_COLUMNS) # HR, TB, activity
-  
-  seasonal <- purrr::map_dfr(responses, function(response) {
-    data <- make_model_data(model_input, response, "seasonal")
-    count_model_support(data, response, c("population", "sex"))
-  })
-  
-  hfi <- purrr::map_dfr(c("Summer", "Winter"), function(season_name) {
-    purrr::map_dfr(responses, function(response) {
-      data <- make_model_data(model_input, response, "hfi", season_name)
-      count_model_support(
-        data, response, c("season", "population", "sex", "HFI_class")
-      )
-    })
-  })
-  
-  list(seasonal = seasonal, hfi = hfi)
-}
-
-write_supplement_support_tables <- function(tables,
-                                            folder = "outputs/data_summary") {
-  dir.create(folder, recursive = TRUE, showWarnings = FALSE)
-  paths <- file.path(folder, c("seasonal_sample_support.csv",
-                               "hfi_sample_support.csv"))
-  readr::write_csv(tables$seasonal, paths[[1]])
-  readr::write_csv(tables$hfi, paths[[2]])
-  paths
-}
-
-make_hfi_data <- function(model_input, response) {
-  dplyr::bind_rows(
-    make_model_data(model_input, response, "hfi", "Summer"),
-    make_model_data(model_input, response, "hfi", "Winter")
-  )
 }

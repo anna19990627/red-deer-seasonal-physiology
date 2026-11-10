@@ -1,0 +1,9 @@
+## Modulation of annual physiology by sex, feeding and population
+
+<!-- NOT YET INCLUDED IN THE MAIN REPORT.
+Data targets exist in pipeline/03_seasonal.R and contain daily response medians.
+Add candidate-model selection, final models, validation and results here only
+when those analytical targets have been implemented. Do not copy the older
+hour-of-day seasonal formulas into this daily-response section.
+The earlier manuscript text is retained in notes/_legacy_methods.qmd.
+-->

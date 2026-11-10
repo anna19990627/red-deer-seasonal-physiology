@@ -1,0 +1,44 @@
+### Activity
+
+#### Final model summary
+
+**Table S11. Summary of the final temporal GAMM for activity.**
+The model uses the selected temporal structure, with population and individual random intercepts, a Gaussian response family and an AR(1) residual structure.
+It was fitted using fast restricted maximum likelihood.
+No sex- or feeding-specific annual effects were included.
+Parametric coefficients, smooth-term statistics and overall fit are reported below; edf denotes effective degrees of freedom.
+
+```{r}
+#| label: activity-summary
+#| results: asis
+
+show_model_summary(report$models$activity, "Activity")
+```
+
+#### Model validation
+
+**Table S12. Diagnostic summary for the temporal activity GAMM.**
+The minimum k-index is calculated over the temporal smooths.
+Lag-1 correlations use consecutive observations within retained AR(1) sequences.
+The residual SD range describes the standard deviation of response-scale residuals within deciles of the fitted values; it is not the standard error of the fitted curve.
+
+```{r}
+#| label: activity-validation
+
+show_validation(report$validation$activity, "activity")
+```
+
+```{r}
+#| label: activity-temporal-qq-plot
+#| fig-width: 6
+#| fig-height: 4.5
+#| fig-align: center
+
+plot_temporal_qq(report$models$activity, "Activity")
+```
+
+**Figure S1. Normal Q–Q plot of AR(1)-adjusted residuals from the temporal activity GAMM.**
+The plot displays a reproducible random sample of up to 10,000 finite residuals.
+
+<!-- Annual activity metrics and observed-versus-fitted activity figures were
+     not present in the uploaded pipeline; no substitute results are inserted. -->

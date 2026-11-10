@@ -1,0 +1,8 @@
+## HFI-associated diel modulation
+
+<!-- NOT YET INCLUDED IN THE MAIN REPORT.
+Data targets exist in pipeline/04_hfi.R and retain hourly response records,
+with daily HFI exposure. Add separate summer/winter model-selection, fitting,
+validation, confounding checks and result targets when implemented.
+The earlier manuscript text is retained in notes/_legacy_methods.qmd.
+-->

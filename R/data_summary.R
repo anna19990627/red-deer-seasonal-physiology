@@ -1,26 +1,43 @@
-# Data summary and filtering functions for the red deer physiology pipeline.
-# Input: data/final_df.rds (one record per available hourly summary).
-# No data or model files are written from this script when sourced.
+# =============================================================================
+# DATA INVENTORY AND SAMPLE SUPPORT
+# =============================================================================
+# Input: prepared hourly records in data/final_df.rds.
+# Describe the available data and assess data quality
+# Preliminary retention counts describe hourly eligibility, not final daily model rows.
+# Use sample_support and model_sample_sizes for final analysis-specific sample sizes.
+# Functions only: sourcing this file does not run analyses.
+
+# 0. Response definitions ------------------------------------------------------
 
 RESPONSE_COLUMNS <- c(
   HR = "HeartRate_median",
   TB = "BodyTemp_median",
   activity = "ActivityPercent_median"
 )
+
 HFI_THRESHOLD <- 6.6
+
+# 1. Small utilities: finite-value median --------------------------
+# combines multiple valid numerical measurements into one representative value
 
 safe_median <- function(x) {
   x <- x[is.finite(x)]
   if (length(x) == 0L) NA_real_ else stats::median(x)
 }
 
+
+# 2. Small utilities: consistent metadata --------------------------
+# checks whether categorical metadata are consistent before assigning one value
+# used for sex when combining hourly record to daily values
+
 unique_or_na <- function(x) {
   x <- unique(as.character(stats::na.omit(x)))
   if (length(x) == 1L) x else NA_character_
 }
 
-# Standardise only the fields required for the data inventory.
-# Preserve rows, including spring/autumn records where season is NA.
+
+# 3. Prepared-data inventory ---------------------------------------
+
 prepare_overview_data <- function(raw) {
   required <- c(
     "ID", "population", "sex", "winter_feeding", "date", "Hour",
@@ -58,12 +75,18 @@ prepare_overview_data <- function(raw) {
     )
 }
 
+
+# 4. Record-key checks ---------------------------------------------
+
 valid_record_key <- function(data) {
   !is.na(data$ID) & nzchar(trimws(data$ID)) &
     !is.na(data$population) & nzchar(trimws(data$population)) &
     !is.na(data$date) &
     is.finite(data$Hour) & data$Hour >= 0 & data$Hour < 24
 }
+
+
+# 5. Response-specific validity ------------------------------------
 
 valid_response <- function(data, response) {
   if (!response %in% names(RESPONSE_COLUMNS)) {
@@ -75,8 +98,9 @@ valid_response <- function(data, response) {
   valid
 }
 
-# One row per animal-day; an animal-day passes if EACH of the four 6-h
-# quarters has at least one valid hourly observation for that response.
+
+# 6. Four-quarter sampling coverage --------------------------------
+
 make_day_coverage <- function(data) {
   data[which(valid_record_key(data)), , drop = FALSE] |>
     dplyr::group_by(population, ID, date) |>
@@ -102,7 +126,9 @@ make_day_coverage <- function(data) {
     )
 }
 
-# Use this same joined dataset for summaries now and model filtering later.
+
+# 7. Attach daily coverage to hourly records -----------------------
+
 add_day_coverage <- function(data, daily) {
   coverage <- daily |>
     dplyr::select(population, ID, date, daily_hfi,
@@ -110,9 +136,9 @@ add_day_coverage <- function(data, daily) {
   dplyr::left_join(data, coverage, by = c("population", "ID", "date"))
 }
 
-# Central filter for downstream temporal, seasonal and HFI models.
-# Important: KEEP HOURLY records, do not collapse to four quarter-medians.
-# HFI is based on the median HFI over the animal-day.
+
+# 8. Shared eligibility filters; no aggregation --------------------
+
 filter_model_data <- function(data, response,
                               analysis = c("temporal", "seasonal", "hfi"),
                               season = NULL) {
@@ -138,7 +164,9 @@ filter_model_data <- function(data, response,
   data[which(keep %in% TRUE), , drop = FALSE]
 }
 
-# Sample size, animal-day coverage, and date range for a given subset.
+
+# 9. Count support for a filtering stage ---------------------------
+
 count_support <- function(data, response, stage, denominator = NA_real_) {
   key <- !is.na(data$ID) & nzchar(trimws(data$ID)) &
     !is.na(data$population) & nzchar(trimws(data$population)) &
@@ -164,7 +192,9 @@ count_support <- function(data, response, stage, denominator = NA_real_) {
   )
 }
 
-# One retention table for all 3 responses, with each exclusion stage visible.
+
+# 10. Preliminary record-retention audit ----------------------------
+
 make_retention_summary <- function(data) {
   purrr::map_dfr(names(RESPONSE_COLUMNS), function(response) {
     eligible <- data[which(valid_record_key(data) &
@@ -186,7 +216,9 @@ make_retention_summary <- function(data) {
   })
 }
 
-# Per-population support is important for detecting unbalanced representation.
+
+# 11. Preliminary retention by population ---------------------------
+
 make_population_retention <- function(data) {
   purrr::map_dfr(names(RESPONSE_COLUMNS), function(response) {
     eligible <- data[which(valid_record_key(data) &
@@ -215,57 +247,58 @@ make_population_retention <- function(data) {
   })
 }
 
-# Population inventory before analysis-specific restrictions (valid timestamps only).
+
+# 12. Population overview for Table S1 ------------------------------
 
 make_population_overview <- function(daily) {
-  
+
   feeding_regime <- function(x) {
     x <- unique(x[x %in% c("yes", "no")])
-    
+
     if (length(x) == 2) return("both")
     if (length(x) == 1) return(x)
     NA_character_
   }
-  
+
   safe_range <- function(x, fun) {
     x <- x[is.finite(x)]
     if (length(x) == 0) return(NA_real_)
     fun(x)
   }
-  
+
   daily |>
     dplyr::group_by(population) |>
     dplyr::summarise(
       n_animals = dplyr::n_distinct(ID),
       n_females = dplyr::n_distinct(ID[sex %in% "f"]),
       n_males = dplyr::n_distinct(ID[sex %in% "m"]),
-      
+
       first_year = min(year),
       last_year = max(year),
       n_animal_days = dplyr::n(),
-      
+
       winter_feeding = feeding_regime(winter_feeding),
-      
+
       hfi_median = safe_median(daily_hfi),
       hfi_min = safe_range(daily_hfi, min),
       hfi_max = safe_range(daily_hfi, max),
-      
+
       HR_days_available = sum(HR_records > 0),
       HR_days_4_quarters = sum(HR_quarters == 4),
-      
+
       TB_days_available = sum(TB_records > 0),
       TB_days_4_quarters = sum(TB_quarters == 4),
-      
+
       activity_days_available = sum(activity_records > 0),
       activity_days_4_quarters = sum(activity_quarters == 4),
-      
+
       .groups = "drop"
     )
 }
 
 
-# Descriptive overlap table for planned HFI confounding checks.
-# Counts animal-days, not hourly rows, to avoid pseudo-replication.
+# 13. Descriptive HFI overlap at animal-day level -------------------
+
 make_hfi_support <- function(daily) {
   purrr::map_dfr(names(RESPONSE_COLUMNS), function(response) {
     daily |>
@@ -287,6 +320,9 @@ make_hfi_support <- function(daily) {
   })
 }
 
+
+# 14. Collect inventory summaries -----------------------------------
+
 make_all_summaries <- function(data, daily) {
   list(
     retention = make_retention_summary(data),
@@ -295,6 +331,9 @@ make_all_summaries <- function(data, daily) {
     hfi_support = make_hfi_support(daily)
   )
 }
+
+
+# 15. Export inventory summaries ------------------------------------
 
 write_summary_csvs <- function(summaries, folder = "outputs/data_summary") {
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
@@ -305,12 +344,15 @@ write_summary_csvs <- function(summaries, folder = "outputs/data_summary") {
   unname(files)
 }
 
+
+# 16. Exact support from the nine analysis datasets -----------------
+
 make_sample_support <- function(datasets) {
-  
+
   purrr::imap_dfr(datasets, function(responses, analysis) {
-    
+
     purrr::imap_dfr(responses, function(dat, response) {
-      
+
       dat %>%
         mutate(
           sex = if_else(
@@ -338,11 +380,14 @@ make_sample_support <- function(datasets) {
   })
 }
 
+
+# 17. Export the compact analysis-support table ---------------------
+
 write_sample_support <- function(x) {
-  
+
   path <- "outputs/data_summary/analysis_sample_support.csv"
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  
+
   readr::write_csv(x, path)
   path
 }
