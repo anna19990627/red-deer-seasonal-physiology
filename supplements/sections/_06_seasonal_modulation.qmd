@@ -1,9 +1,17 @@
 ## Modulation of annual physiology by sex, feeding and population
 
-<!-- NOT YET INCLUDED IN THE MAIN REPORT.
-Data targets exist in pipeline/03_seasonal.R and contain daily response medians.
-Add candidate-model selection, final models, validation and results here only
-when those analytical targets have been implemented. Do not copy the older
-hour-of-day seasonal formulas into this daily-response section.
-The earlier manuscript text is retained in notes/_legacy_methods.qmd.
--->
+
+```{r}
+#| label: fig-seasonal-raetikon
+#| fig-cap: 'Annual heart-rate and rumen-temperature trajectories for fed and unfed female red deer in Rätikon. Shaded bands represent approximate pointwise 95% model-based confidence intervals.'
+#| fig-width: 10
+#| fig-height: 5
+#| fig-align: center
+
+print(
+  targets::tar_read(
+    seasonal_raetikon_figure,
+    store = "../_targets"
+  )
+)
+```

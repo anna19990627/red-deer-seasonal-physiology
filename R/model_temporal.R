@@ -160,8 +160,7 @@ fit_temporal_selection <- function(dat, k = 6) {
   return(list(
     selection = selection,
     comparisons = comparisons,
-    concurvity = mgcv::concurvity(models$M4, full = TRUE),
-
+    concurvity = mgcv::concurvity(models[[best_model_name]],full = TRUE),
     best_model_name = best_model_name,
     best_model = models[[best_model_name]]
   ))

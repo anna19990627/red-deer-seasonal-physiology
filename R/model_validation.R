@@ -7,10 +7,10 @@
 
 # 1. Fit statistics, basis checks, concurvity and residual diagnostics ----
 
-validate_temporal_model <- function(model, model_noAR, dat,
-                                    response) {
+validate_model <- function(model, model_noAR, dat,
+                           response, prepare_ar) {
 
-  dat <- prepare_temporal_ar(dat)
+  dat <- prepare_ar(dat)
 
   # Model fit
   s <- summary(model)
@@ -47,7 +47,7 @@ validate_temporal_model <- function(model, model_noAR, dat,
       ),
       after = as.numeric(model$std.rsd)
     ) |>
-    dplyr::group_by(ID) |>
+    dplyr::group_by(population, ID) |>
     dplyr::mutate(
       before_lag = dplyr::lag(before),
       after_lag = dplyr::lag(after)
@@ -92,5 +92,28 @@ validate_temporal_model <- function(model, model_noAR, dat,
     concurvity = concurvity_check,
     acf = acf_summary,
     residual_spread = residual_spread
+  )
+}
+
+# 2. Temporal validation: hourly data --------------------------
+
+validate_temporal_model <- function(model, model_noAR, dat,
+                                    response) {
+  
+  validate_model(
+    model, model_noAR, dat, response,
+    prepare_ar = prepare_temporal_ar
+  )
+}
+
+
+# 3. Seasonal validation: daily data ---------------------------
+
+validate_seasonal_model <- function(model, model_noAR, dat,
+                                    response) {
+  
+  validate_model(
+    model, model_noAR, dat, response,
+    prepare_ar = prepare_seasonal_ar
   )
 }

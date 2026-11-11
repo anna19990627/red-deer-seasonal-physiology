@@ -28,73 +28,16 @@ temporal_targets <- list(
     make_model_data(model_input, "activity", "temporal")
   ),
 
-  # 2. Activity --------------------------------------------------------
+  # 2. Stationary heart rate -------------------------------------------
 
-  ## 2.1 Activity: ML candidate selection ---------------------------------
-
-  tar_target(
-    temporal_activity_selection,
-    fit_temporal_selection(act_temporal)
-  ),
-
-  ## 2.2 Activity: final and matched no-AR fits ---------------------------
-
-  tar_target(
-    temporal_activity_final,
-    fit_temporal_final(
-      act_temporal,
-      model_id = temporal_activity_selection$best_model_name,
-      k_doy = 12,
-      k_hour = 8,
-      k_interact = c(8, 12),
-      rho_value = 0.38
-    )
-  ),
-
-  tar_target(
-    temporal_activity_noAR,
-    fit_temporal_final(
-      act_temporal,
-      model_id = temporal_activity_selection$best_model_name,
-      k_doy = 12,
-      k_hour = 8,
-      k_interact = c(8, 12),
-      rho_value = 0
-    )
-  ),
-
-  ## 2.3 Activity: validation and diagnostic files ------------------------
-
-  tar_target(
-    temporal_activity_validation,
-    validate_temporal_model(
-      temporal_activity_final,
-      temporal_activity_noAR,
-      act_temporal,
-      response = "activity"
-    )
-  ),
-
-  tar_target(
-    temporal_activity_diagnostic_files,
-    save_temporal_diagnostics(
-      temporal_activity_final,
-      temporal_activity_validation,
-      response = "activity"
-    ),
-    format = "file"
-  ),
-
-  # 3. Stationary heart rate -------------------------------------------
-
-  ## 3.1 Stationary heart rate: ML candidate selection --------------------
+  ## 2.1 Stationary heart rate: ML candidate selection --------------------
 
   tar_target(
     temporal_hr_selection,
     fit_temporal_selection(hr_temporal)
   ),
 
-  ## 3.2 Stationary heart rate: final and matched no-AR fits --------------
+  ## 2.2 Stationary heart rate: final and matched no-AR fits --------------
 
   tar_target(
     temporal_hr_final,
@@ -120,7 +63,7 @@ temporal_targets <- list(
     )
   ),
 
-  ## 3.3 Stationary heart rate: validation and diagnostic files -----------
+  ## 2.3 Stationary heart rate: validation and diagnostic files -----------
 
   tar_target(
     temporal_hr_validation,
@@ -142,7 +85,7 @@ temporal_targets <- list(
     format = "file"
   ),
 
-  ## 3.4 Stationary heart rate: annual predictions and metrics ------------
+  ## 2.4 Stationary heart rate: annual predictions and metrics ------------
 
   tar_target(
     temporal_hr_annual,
@@ -164,7 +107,7 @@ temporal_targets <- list(
     )
   ),
 
-  ## 3.5 Stationary heart rate: observed-versus-fitted figure -------------
+  ## 2.5 Stationary heart rate: observed-versus-fitted figure -------------
 
   tar_target(
     temporal_hr_obs_plot,
@@ -177,16 +120,16 @@ temporal_targets <- list(
     format = "file"
   ),
 
-  # 4. Rumen temperature -----------------------------------------------
+  # 3. Rumen temperature -----------------------------------------------
 
-  ## 4.1 Rumen temperature: ML candidate selection ------------------------
+  ## 3.1 Rumen temperature: ML candidate selection ------------------------
 
   tar_target(
     temporal_tb_selection,
     fit_temporal_selection(tb_temporal)
   ),
 
-  ## 4.2 Rumen temperature: final and matched no-AR fits ------------------
+  ## 3.2 Rumen temperature: final and matched no-AR fits ------------------
 
   tar_target(
     temporal_tb_final,
@@ -212,7 +155,7 @@ temporal_targets <- list(
     )
   ),
 
-  ## 4.3 Rumen temperature: validation and diagnostic files ---------------
+  ## 3.3 Rumen temperature: validation and diagnostic files ---------------
 
   tar_target(
     temporal_tb_validation,
@@ -234,7 +177,7 @@ temporal_targets <- list(
     format = "file"
   ),
 
-  ## 4.4 Rumen temperature: annual predictions and metrics ----------------
+  ## 3.4 Rumen temperature: annual predictions and metrics ----------------
 
   tar_target(
     temporal_tb_annual,
@@ -256,7 +199,7 @@ temporal_targets <- list(
     )
   ),
 
-  ## 4.5 Rumen temperature: observed-versus-fitted figure -----------------
+  ## 3.5 Rumen temperature: observed-versus-fitted figure -----------------
 
   tar_target(
     temporal_tb_obs_plot,
@@ -269,7 +212,7 @@ temporal_targets <- list(
     format = "file"
   ),
 
-  # 5. Combined HR/TB manuscript figure ----------------------------------
+  # 3. Combined HR/TB manuscript figure ----------------------------------
 
   tar_target(
     temporal_annual_figure,
@@ -280,6 +223,57 @@ temporal_targets <- list(
     temporal_annual_files,
     save_temporal_annual_figure(temporal_annual_figure),
     format = "file"
+  ),
+  
+  # 6. Annual modulation of diel amplitude ------------------------
+  
+  # 6.1 Model-derived diel amplitudes and uncertainty
+  
+  tar_target(
+    temporal_hr_diel,
+    analyse_temporal_diel(temporal_hr_final, hr_temporal)
+  ),
+  
+  tar_target(
+    temporal_tb_diel,
+    analyse_temporal_diel(temporal_tb_final, tb_temporal)
+  ),
+  
+  # 6.2 Main manuscript figure: model predictions only
+  
+  tar_target(
+    temporal_diel_figure,
+    make_temporal_diel_figure(
+      temporal_hr_diel,
+      temporal_tb_diel
+    )
+  ),
+  
+  tar_target(
+    temporal_diel_files,
+    save_temporal_diel_figure(temporal_diel_figure),
+    format = "file"
+  ),
+  
+  
+  # 6.3 Supplementary figures: observations and predictions -------
+  
+  tar_target(
+    temporal_hr_diel_observed_plot,
+    make_temporal_diel_supplement_plot(
+      temporal_hr_diel,
+      hr_temporal,
+      "Diel heart-rate amplitude (bpm)"
+    )
+  ),
+  
+  tar_target(
+    temporal_tb_diel_observed_plot,
+    make_temporal_diel_supplement_plot(
+      temporal_tb_diel,
+      tb_temporal,
+      "Diel rumen-temperature amplitude (°C)"
+    )
   )
-
+  
 )

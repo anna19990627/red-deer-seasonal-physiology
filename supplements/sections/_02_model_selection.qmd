@@ -2,35 +2,7 @@
 
 Five candidate structures were compared for each response: random effects only (M0), annual variation (M1), diel variation (M2), additive annual and diel variation (M3), and their interaction (M4).
 All candidates included population and individual random intercepts.
-Model comparisons use the same observations and weights within each response, not a common dataset across all three responses.
-
-## Activity
-
-### Candidate-model ranking
-
-**Table S5. Model selection for temporal variation in activity.**
-Models were fitted using maximum likelihood without AR(1).
-ΔAIC is relative to the lowest-AIC candidate; Akaike weights summarise relative support within this candidate set.
-Residual-deviance reduction is expressed relative to the random-effects-only model (M0).
-
-```{r}
-#| label: activity-temporal-selection
-
-show_temporal_selection(report$selection$activity)
-```
-
-### Targeted comparisons
-
-**Table S6. Targeted nested-model comparisons for temporal variation in activity.**
-Comparisons evaluate adding annual variation, diel variation and the annual-by-diel interaction.
-The reported deviance-test p-values are approximate, as calculated by the analysis function.
-Deviance reductions can depend on the order in which terms are introduced.
-
-```{r}
-#| label: activity-temporal-comparisons
-
-show_temporal_comparisons(report$selection$activity)
-```
+Model comparisons use the same observations and weights within each response, not a common data set across both responses.
 
 ## Stationary heart rate
 

@@ -43,6 +43,22 @@ load_report_data <- function(store = "../_targets") {
     observed_plots = list(
       hr = targets::tar_read(temporal_hr_obs_plot, store = store),
       tb = targets::tar_read(temporal_tb_obs_plot, store = store)
+    ),
+    
+    diel = list(
+      hr = targets::tar_read(temporal_hr_diel, store = store),
+      tb = targets::tar_read(temporal_tb_diel, store = store)
+    ),
+    
+    diel_observed_plots = list(
+      hr = targets::tar_read(
+        temporal_hr_diel_observed_plot,
+        store = store
+      ),
+      tb = targets::tar_read(
+        temporal_tb_diel_observed_plot,
+        store = store
+      )
     )
   )
 }
@@ -127,28 +143,57 @@ create_overview_table <- function(complete_data) {
 }
 
 show_support <- function(support, analysis_name) {
+  
+  # 1. Select analysis and relevant responses ------------------
+  
   x <- support |>
     dplyr::filter(analysis == analysis_name) |>
-    dplyr::mutate(
-      Variable = dplyr::recode(
-        response, HR = "Heart rate", TB = "Rumen temperature", activity = "Activity"
-      ),
-      Sex = dplyr::recode(sex, f = "Female", m = "Male", .default = sex),
-      Animals = n_animals,
-      Records = report_number(n_records)
-    )
-
+    dplyr::filter(
+      analysis_name == "seasonal" | response != "activity"
+    ) |>
+    
+    # 2. Format table columns ----------------------------------
+  
+  dplyr::mutate(
+    Variable = dplyr::recode(
+      response,
+      HR = "Heart rate",
+      TB = "Rumen temperature",
+      activity = "Activity"
+    ),
+    Sex = dplyr::recode(
+      sex,
+      f = "Female",
+      m = "Male",
+      .default = sex
+    ),
+    Animals = n_animals,
+    Records = report_number(n_records)
+  )
+  
+  # 3. Select columns according to analysis --------------------
+  
   if (analysis_name == "hfi") {
+    
     x <- x |>
-      dplyr::select(Season = season, Variable, Sex, Animals, Records) |>
+      dplyr::select(
+        Season = season, Variable, Sex, Animals, Records
+      ) |>
       dplyr::arrange(Season, Variable, Sex)
+    
   } else {
+    
     x <- x |>
       dplyr::select(Variable, Sex, Animals, Records) |>
       dplyr::arrange(Variable, Sex)
   }
-
-  knitr::kable(x, align = c(rep("l", ncol(x) - 2), "r", "r"))
+  
+  # 4. Display table -------------------------------------------
+  
+  knitr::kable(
+    x,
+    align = c(rep("l", ncol(x) - 2), "r", "r")
+  )
 }
 
 # 4. Candidate-model selection ------------------------------------------------
@@ -386,3 +431,168 @@ show_temporal_metrics <- function(ci, response = c("HR", "TB")) {
 
   knitr::kable(result, align = c("l", "r", "l"))
 }
+
+
+# 9. Model-derived annual variation in diel amplitude ------------
+
+show_temporal_diel_metrics <- function(
+    metrics,
+    response = c("HR", "TB")
+) {
+  
+  response <- match.arg(response)
+  
+  # 1. Units and formatting -----------------------------------
+  
+  digits <- if (response == "HR") 1L else 3L
+  unit <- if (response == "HR") "bpm" else "°C"
+  
+  report_clock <- function(hours) {
+    
+    minutes <- as.integer(
+      round((hours %% 24) * 60)
+    ) %% 1440L
+    
+    text <- sprintf(
+      "%02d:%02d",
+      minutes %/% 60L,
+      minutes %% 60L
+    )
+    
+    text[!is.finite(hours)] <- "—"
+    
+    text
+  }
+  
+  # 2. Find a specific metric -------------------------------
+  
+  get_metric <- function(key) {
+    
+    x <- metrics[
+      metrics$metric == key, ,
+      drop = FALSE
+    ]
+    
+    if (nrow(x) != 1L) {
+      stop("Missing or repeated diel metric: ", key)
+    }
+    
+    x
+  }
+  
+  # 3. Format values and confidence intervals ----------------
+  
+  format_measurement <- function(x) {
+    
+    fmt <- paste0("%.", digits, "f")
+    
+    paste0(
+      sprintf(fmt, x$estimate), " (",
+      sprintf(fmt, x$lower_95), "–",
+      sprintf(fmt, x$upper_95), ") ",
+      unit
+    )
+  }
+  
+  format_date <- function(key) {
+    
+    if (is.na(key)) return("—")
+    
+    x <- get_metric(key)
+    
+    paste0(
+      report_day(x$estimate), " (",
+      report_day(x$lower_95), "–",
+      report_day(x$upper_95), ")"
+    )
+  }
+  
+  format_time <- function(key) {
+    
+    if (is.na(key)) return("—")
+    
+    x <- get_metric(key)
+    
+    paste0(
+      report_clock(x$estimate), " (",
+      report_clock(x$lower_95), "–",
+      report_clock(x$upper_95), ")"
+    )
+  }
+  
+  # 4. Define the table rows ----------------------------------
+  
+  specs <- tibble::tibble(
+    
+    Metric = c(
+      "Mean daily diel amplitude",
+      "Smallest diel amplitude",
+      "Daily minimum on smallest-amplitude day",
+      "Daily maximum on smallest-amplitude day",
+      "Largest diel amplitude",
+      "Daily minimum on largest-amplitude day",
+      "Daily maximum on largest-amplitude day",
+      "Largest minus smallest diel amplitude"
+    ),
+    
+    value_key = c(
+      "mean_amplitude",
+      "minimum_amplitude",
+      "weakest_daily_minimum_value",
+      "weakest_daily_maximum_value",
+      "maximum_amplitude",
+      "strongest_daily_minimum_value",
+      "strongest_daily_maximum_value",
+      "amplitude_range"
+    ),
+    
+    date_key = c(
+      NA_character_,
+      "minimum_day",
+      "minimum_day",
+      "minimum_day",
+      "maximum_day",
+      "maximum_day",
+      "maximum_day",
+      NA_character_
+    ),
+    
+    clock_key = c(
+      NA_character_,
+      NA_character_,
+      "weakest_daily_minimum_hour",
+      "weakest_daily_maximum_hour",
+      NA_character_,
+      "strongest_daily_minimum_hour",
+      "strongest_daily_maximum_hour",
+      NA_character_
+    )
+  )
+  
+  # 5. Assemble the table -------------------------------------
+  
+  table <- purrr::pmap_dfr(
+    specs,
+    function(Metric, value_key, date_key, clock_key) {
+      
+      tibble::tibble(
+        Metric = Metric,
+        
+        `Estimate (95% CI)` =
+          format_measurement(get_metric(value_key)),
+        
+        `Date (95% CI)` =
+          format_date(date_key),
+        
+        `Clock time (95% CI)` =
+          format_time(clock_key)
+      )
+    }
+  )
+  
+  knitr::kable(
+    table,
+    align = c("l", "r", "l", "l")
+  )
+}
+
