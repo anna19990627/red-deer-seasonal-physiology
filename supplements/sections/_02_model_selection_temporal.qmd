@@ -4,9 +4,9 @@ Five candidate structures were compared for each response: random effects only (
 All candidates included population and individual random intercepts.
 Model comparisons use the same observations and weights within each response, not a common data set across both responses.
 
-## Stationary heart rate
+### Stationary heart rate
 
-### Candidate-model ranking
+#### Candidate-model ranking
 
 **Table S7. Model selection for temporal variation in stationary heart rate ($f_{\mathrm{H}}$).**
 Models were fitted using maximum likelihood without AR(1).
@@ -19,7 +19,7 @@ Residual-deviance reduction is expressed relative to the random-effects-only mod
 show_temporal_selection(report$selection$hr)
 ```
 
-### Targeted comparisons
+#### Targeted comparisons
 
 **Table S8. Targeted nested-model comparisons for temporal variation in stationary heart rate ($f_{\mathrm{H}}$).**
 Comparisons evaluate adding annual variation, diel variation and the annual-by-diel interaction.
@@ -32,9 +32,9 @@ Deviance reductions can depend on the order in which terms are introduced.
 show_temporal_comparisons(report$selection$hr)
 ```
 
-## Rumen temperature
+### Rumen temperature
 
-### Candidate-model ranking
+#### Candidate-model ranking
 
 **Table S9. Model selection for temporal variation in rumen temperature ($T_{\mathrm{b}}$).**
 Models were fitted using maximum likelihood without AR(1).
@@ -47,7 +47,7 @@ Residual-deviance reduction is expressed relative to the random-effects-only mod
 show_temporal_selection(report$selection$tb)
 ```
 
-### Targeted comparisons
+#### Targeted comparisons
 
 **Table S10. Targeted nested-model comparisons for temporal variation in rumen temperature ($T_{\mathrm{b}}$).**
 Comparisons evaluate adding annual variation, diel variation and the annual-by-diel interaction.

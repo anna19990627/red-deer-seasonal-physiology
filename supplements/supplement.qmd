@@ -36,7 +36,9 @@ report <- load_report_data(store = "../_targets")
 
 # Supplement II. Model selection
 
-{{< include sections/_02_model_selection.qmd >}}
+{{< include sections/_02_model_selection_temporal.qmd >}}
+
+{{< include sections/_05_model_selection_seasonal_modulation.qmd >}}
 
 # Supplement III. Modelling results
 
@@ -45,11 +47,14 @@ report <- load_report_data(store = "../_targets")
 The temporal-only models describe annual and diel physiological organisation across the sampled populations.
 They include population and individual random intercepts, without sex- or feeding-specific annual effects.
 
-{{< include sections/_03_heart_rate.qmd >}}
+{{< include sections/_03_temporal_seasonal.qmd >}}
 
-{{< include sections/_04_rumen_temperature.qmd >}}
+{{< include sections/_04_temporal_diel.qmd >}}
 
-{{< include sections/_05_temporal_diel.qmd >}}
+## Modulation of annual physiology by sex and feeding regime
+
+{{< include sections/_06_seasonal_modulation.qmd >}}
+
 
 <!-- Future results: add the seasonal and HFI section includes here once their
      model-fitting targets exist. The two draft section files are supplied but

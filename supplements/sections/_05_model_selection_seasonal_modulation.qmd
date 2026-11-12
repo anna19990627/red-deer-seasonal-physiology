@@ -1,0 +1,61 @@
+## Environmental modulation Candidate models
+
+### Stationary heart rate
+
+#### Candidate-model ranking
+
+**Table sx. Model selection **
+
+```{r}
+selection <- targets::tar_read(
+  seasonal_hr_selection,
+  store = "../_targets"
+)
+
+knitr::kable(selection$selection, digits = 2)
+```
+
+#### Targeted comparisons
+
+**Table Sx. Targeted nested-model comparisons **
+
+
+
+### Rumen temperature
+
+#### Candidate-model ranking
+
+**Table Sx. Model selection**
+
+```{r}
+selection <- targets::tar_read(
+  seasonal_tb_selection,
+  store = "../_targets"
+)
+
+knitr::kable(selection$selection, digits = 2)
+```
+
+#### Targeted comparisons
+
+**Table S1x. Targeted nested-model comparisons.**
+
+
+### Activity
+
+#### Candidate-model ranking
+
+**Table Sx. Model selection**
+
+```{r}
+selection <- targets::tar_read(
+  seasonal_activity_selection,
+  store = "../_targets"
+)
+
+knitr::kable(selection$selection, digits = 2)
+```
+
+### Targeted comparisons
+
+**Table S1x. Targeted nested-model comparisons.**

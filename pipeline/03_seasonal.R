@@ -44,7 +44,7 @@ seasonal_targets <- list(
       k_feeding = 12,
       k_sex = 12,
       k_pop = 6,
-      rho_value = 0.7
+      rho_value = 0.3
     )
   ),
   
@@ -81,6 +81,16 @@ seasonal_targets <- list(
       response = "activity"
     ),
     format = "file"
+  ),
+  
+  # 2.4 Activity: annual predictions ----------------------------
+  
+  tar_target(
+    seasonal_activity_annual,
+    predict_seasonal_annual(
+      seasonal_activity_final,
+      act_seasonal
+    )
   ),
   
   # 3. Stationary heart rate -------------------------------------------
@@ -199,7 +209,7 @@ seasonal_targets <- list(
       k_feeding = 12,
       k_sex = 12,
       k_pop = 6,
-      rho_value = 0.7
+      rho_value = 0.6
     )
   ),
   
@@ -370,6 +380,101 @@ seasonal_targets <- list(
       stem = "seasonal_feeding_raetikon_both_sexes_HR_TB"
     ),
     format = "file"
+  ),
+  
+  # 7. Sex-specific annual physiology ----------------------------
+  
+  # 7.1 Combined HR and TB manuscript figure
+  tar_target(
+    seasonal_sex_figure,
+    make_seasonal_annual_figure(
+      seasonal_hr_metrics,
+      seasonal_tb_metrics,
+      focal = "sex_all"
+    )
+  ),
+  
+  # 7.2 Export PDF and TIFF
+  tar_target(
+    seasonal_sex_files,
+    save_seasonal_annual_figure(
+      seasonal_sex_figure,
+      stem = "seasonal_sex_all_populations_HR_TB"
+    ),
+    format = "file"
+  ),
+  
+  
+  
+  # 7. Sex-specific supplementary model checks --------------------
+  
+  tar_target(
+    seasonal_hr_sex_supp_plot,
+    plot_seasonal_matched_supplement(
+      model = seasonal_hr_final,
+      dat = hr_seasonal,
+      annual = seasonal_hr_annual,
+      focal = "sex",
+      y_label = "Heart rate (bpm)"
+    )
+  ),
+  
+  tar_target(
+    seasonal_tb_sex_supp_plot,
+    plot_seasonal_matched_supplement(
+      model = seasonal_tb_final,
+      dat = tb_seasonal,
+      annual = seasonal_tb_annual,
+      focal = "sex",
+      y_label = "Rumen temperature (°C)"
+    )
+  ),
+  
+  tar_target(
+    seasonal_activity_sex_supp_plot,
+    plot_seasonal_matched_supplement(
+      model = seasonal_activity_final,
+      dat = act_seasonal,
+      annual = seasonal_activity_annual,
+      focal = "sex",
+      y_label = "Activity (%)"
+    )
+  ),
+  
+  
+  # 8. Feeding-specific supplementary model checks ----------------
+  
+  tar_target(
+    seasonal_hr_feeding_supp_plot,
+    plot_seasonal_matched_supplement(
+      seasonal_hr_final,
+      hr_seasonal,
+      annual = seasonal_hr_annual,
+      focal = "feeding",
+      y_label = "Heart rate (bpm)"
+    )
+  ),
+  
+  tar_target(
+    seasonal_tb_feeding_supp_plot,
+    plot_seasonal_matched_supplement(
+      seasonal_tb_final,
+      tb_seasonal,
+      annual = seasonal_tb_annual,
+      focal = "feeding",
+      y_label = "Rumen temperature (°C)"
+    )
+  ),
+  
+  tar_target(
+    seasonal_activity_feeding_supp_plot,
+    plot_seasonal_matched_supplement(
+      seasonal_activity_final,
+      act_seasonal,
+      annual = seasonal_activity_annual,
+      focal = "feeding",
+      y_label = "Activity (%)"
+    )
   )
   
 )

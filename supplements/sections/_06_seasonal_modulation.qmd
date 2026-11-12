@@ -1,17 +1,232 @@
-## Modulation of annual physiology by sex, feeding and population
+### Stationary heart rate
 
+#### Final model summary
+
+**Table S13. Summary **
 
 ```{r}
-#| label: fig-seasonal-raetikon
-#| fig-cap: 'Annual heart-rate and rumen-temperature trajectories for fed and unfed female red deer in Rätikon. Shaded bands represent approximate pointwise 95% model-based confidence intervals.'
-#| fig-width: 10
+#| label: seasonal-hr-model-summary
+#| results: asis
+
+show_model_summary(
+  report$seasonal_models$hr,
+  "Heart rate"
+)
+```
+
+#### Model validation
+
+The seasonal GAMMs were fitted to one response-specific median per animal-day. Model adequacy was evaluated using basis-dimension checks, residual dispersion and residual autocorrelation before and after AR(1) adjustment. Lag-1 correlations refer to consecutive animal-days within uninterrupted individual recording sequences.
+
+**Table Sx. Diagnostic summary for the seasonal stationary heart-rate GAMM.** The minimum k-index summarises the adequacy of the annual smooths, including the feeding-, sex- and population-specific deviations. Residual SDs were calculated within deciles of fitted values.
+
+```{r}
+#| label: seasonal-hr-validation
+#| results: asis
+
+show_validation(
+  report$seasonal_validation$hr,
+  response = "hr",
+  analysis = "seasonal"
+)
+```
+
+```{r}
+#| label: seasonal-hr-qq
+#| fig-width: 6
 #| fig-height: 5
 #| fig-align: center
 
-print(
-  targets::tar_read(
-    seasonal_raetikon_figure,
-    store = "../_targets"
-  )
+plot_model_qq(
+  report$seasonal_models$hr,
+  "Seasonal heart rate"
 )
 ```
+
+**Figure Sx.** Normal Q–Q plot of AR(1)-adjusted residuals from the seasonal heart-rate GAMM. A reproducible sample of up to 10,000 residuals is shown.
+
+#### Model-derived annual metrics
+
+**Table S15. Model-derived summary metrics**
+
+
+#### Observed and fitted annual trajectories
+
+```{r}
+#| label: fig-seasonal-sex-hr
+#| fig-width: 7.2
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+
+print(report$seasonal_sex_supplement$hr)
+```
+
+**Figure SX. Observed and model-predicted sex-specific annual heart-rate trajectories ($f_{\mathrm{H}}$).**
+Points represent observed daily medians pooled by sex and day of year across available animals and populations. Lines show female and male predictions standardised equally across populations and feeding regimes. Shading indicates approximate pointwise 95% model-based confidence intervals.
+
+```{r}
+#| label: fig-seasonal-feeding-hr
+#| fig-width: 7.2
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+
+print(report$seasonal_feeding_supplement$hr)
+```
+
+**Figure SX. Observed and model-predicted annual heart-rate trajectories by supplementary winter-feeding regime.** Points represent descriptive animal-day medians pooled within feeding regime and sex, then averaged equally across females and males. Lines show predictions standardised equally across populations and sexes. Shading indicates approximate pointwise 95% model-based confidence intervals.
+
+### Rumen temperature
+
+#### Final model summary
+
+**Table S13. Summary **
+
+```{r}
+#| label: seasonal-tb-model-summary
+#| results: asis
+
+show_model_summary(
+  report$seasonal_models$tb,
+  "Rumen Temperature"
+)
+```
+
+#### Model validation
+
+The seasonal GAMMs were fitted to one response-specific median per animal-day. Model adequacy was evaluated using basis-dimension checks, residual dispersion and residual autocorrelation before and after AR(1) adjustment. Lag-1 correlations refer to consecutive animal-days within uninterrupted individual recording sequences.
+
+**Table Sx. Diagnostic summary for the seasonal rumen-temperature GAMM.** Model adequacy was assessed using the annual smooth k-indices, residual spread and lag-1 residual autocorrelation.
+
+```{r}
+#| label: seasonal-tb-validation
+#| results: asis
+
+show_validation(
+  report$seasonal_validation$tb,
+  response = "tb",
+  analysis = "seasonal"
+)
+```
+
+```{r}
+#| label: seasonal-tb-qq
+#| fig-width: 6
+#| fig-height: 5
+#| fig-align: center
+
+plot_model_qq(
+  report$seasonal_models$tb,
+  "Seasonal rumen temperature"
+)
+```
+
+**Figure Sx.** Normal Q–Q plot of AR(1)-adjusted residuals from the seasonal rumen-temperature GAMM. A reproducible sample of up to 10,000 residuals is shown.
+
+#### Model-derived annual metrics
+
+**Table S15. Model-derived summary metrics**
+
+
+#### Observed and fitted annual trajectories
+
+```{r}
+#| label: fig-seasonal-sex-tb
+#| fig-width: 7.2
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+
+print(report$seasonal_sex_supplement$tb)
+```
+
+**Figure SX. Observed and model-predicted sex-specific annual rumen-temperature trajectories.** Points represent pooled observed animal-day medians by sex and day of year. Lines show model predictions standardised equally across populations and feeding regimes, with approximate pointwise 95% confidence intervals.
+
+```{r}
+#| label: fig-seasonal-feeding-tb
+#| fig-width: 7.2
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+
+print(report$seasonal_feeding_supplement$tb)
+```
+**Observed and model-predicted annual rumen-temperature trajectories by supplementary winter-feeding regime.** Points represent descriptive sex-balanced summaries of observed animal-day medians. Lines show predictions standardised equally across populations and sexes, with approximate pointwise 95% model-based confidence intervals.
+
+### Activity
+
+#### Final model summary
+
+**Table S13. Summary **
+
+```{r}
+#| label: seasonal-activity-model-summary
+#| results: asis
+
+show_model_summary(
+  report$seasonal_models$activity,
+  "Activity"
+)
+```
+
+#### Model validation
+
+The seasonal GAMMs were fitted to one response-specific median per animal-day. Model adequacy was evaluated using basis-dimension checks, residual dispersion and residual autocorrelation before and after AR(1) adjustment. Lag-1 correlations refer to consecutive animal-days within uninterrupted individual recording sequences.
+
+**Table Sx. Diagnostic summary for the seasonal activity GAMM.** In addition to the standard diagnostics, the table reports the range of fitted activity values and the proportion outside the biologically meaningful 0–100% range.
+
+```{r}
+#| label: seasonal-activity-validation
+#| results: asis
+
+show_validation(
+  report$seasonal_validation$activity,
+  response = "activity",
+  analysis = "seasonal"
+)
+```
+
+```{r}
+#| label: seasonal-activity-qq
+#| fig-width: 6
+#| fig-height: 5
+#| fig-align: center
+
+plot_model_qq(
+  report$seasonal_models$activity,
+  "Seasonal activity"
+)
+```
+
+**Figure Sx.** Normal Q–Q plot of AR(1)-adjusted residuals from the seasonal activity GAMM. A reproducible sample of up to 10,000 residuals is shown.
+
+**Table S15. Model-derived summary metrics**
+
+
+#### Observed and fitted annual trajectories
+
+```{r}
+#| label: fig-seasonal-sex-activity
+#| fig-width: 7.2
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+
+print(report$seasonal_sex_supplement$activity)
+```
+
+**Figure SX. Observed and model-predicted sex-specific annual activity trajectories.**
+Points represent pooled observed animal-day activity medians by sex and day of year. Lines show model predictions standardised equally across populations and feeding regimes. Shading indicates approximate pointwise 95% model-based confidence intervals.
+
+```{r}
+#| label: fig-seasonal-feeding-activity
+#| fig-width: 7.2
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+
+print(report$seasonal_feeding_supplement$activity)
+```
+
+**Figure SX. Observed and model-predicted annual activity trajectories by supplementary winter-feeding regime.** Points represent descriptive sex-balanced summaries of observed animal-day activity medians. Lines show predictions standardised equally across populations and sexes. Shading indicates approximate pointwise 95% model-based confidence intervals.

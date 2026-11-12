@@ -59,6 +59,68 @@ load_report_data <- function(store = "../_targets") {
         temporal_tb_diel_observed_plot,
         store = store
       )
+    ),
+    
+    # Seasonal model objects ---------------------------------------
+    
+    seasonal_models = list(
+      hr = targets::tar_read(
+        seasonal_hr_final, store = store
+      ),
+      tb = targets::tar_read(
+        seasonal_tb_final, store = store
+      ),
+      activity = targets::tar_read(
+        seasonal_activity_final, store = store
+      )
+    ),
+    
+    # Seasonal model validation ------------------------------------
+    
+    seasonal_validation = list(
+      hr = targets::tar_read(
+        seasonal_hr_validation, store = store
+      ),
+      tb = targets::tar_read(
+        seasonal_tb_validation, store = store
+      ),
+      activity = targets::tar_read(
+        seasonal_activity_validation, store = store
+      )
+    ),
+    
+    seasonal_sex_supplement = list(
+      hr = targets::tar_read(
+        seasonal_hr_sex_supp_plot,
+        store = store
+      ),
+      
+      tb = targets::tar_read(
+        seasonal_tb_sex_supp_plot,
+        store = store
+      ),
+      
+      activity = targets::tar_read(
+        seasonal_activity_sex_supp_plot,
+        store = store
+      )
+    ),
+    
+    seasonal_feeding_supplement = list(
+      hr = targets::tar_read(
+        seasonal_hr_feeding_supp_plot,
+        store = store
+      ),
+      
+      tb = targets::tar_read(
+        seasonal_tb_feeding_supp_plot,
+        store = store
+      ),
+      
+      activity = targets::tar_read(
+        seasonal_activity_feeding_supp_plot,
+        store = store
+      )
     )
   )
 }
@@ -270,48 +332,111 @@ show_model_summary <- function(model, name) {
 
 # The numerical diagnostics come directly from the matching targets object.
 # No duplicated CSV paths and no hidden response-specific global variables.
-show_validation <- function(validation, response = c("activity", "hr", "tb")) {
+
+# Model validation: temporal and seasonal analyses ---------------
+
+show_validation <- function(
+    validation,
+    response = c("hr", "tb", "activity"),
+    analysis = c("temporal", "seasonal")
+) {
+  
   response <- match.arg(response)
+  analysis <- match.arg(analysis)
+  
+  # 1. Extract diagnostics -------------------------------------
+  
   fit <- validation$fit
   acf <- validation$acf
   basis <- validation$basis
   spread <- validation$residual_spread
-
-  if (nrow(fit) != 1L) stop("Expected exactly one row of model-fit diagnostics.")
-
-  temporal_terms <- c("s(doy)", "s(Hour)", "ti(Hour,doy)")
-  k_values <- basis[rownames(basis) %in% temporal_terms, "k-index"]
-  k_values <- k_values[is.finite(k_values)]
-  k_text <- if (length(k_values)) sprintf("%.3f", min(k_values)) else "Not applicable"
-
-  get_acf <- function(name) {
-    x <- acf$lag1_correlation[acf$model == name]
-    if (length(x) != 1L) stop("Missing or duplicated ACF result: ", name)
-    report_number(x, 3)
+  
+  # 2. Basis-dimension adequacy --------------------------------
+  
+  # Temporal: annual, diel and interaction smooths.
+  # Seasonal: annual baseline and all group-specific
+  # annual deviation smooths.
+  
+  smooth_terms <- if (analysis == "temporal") {
+    c("s(doy)", "s(Hour)", "ti(Hour,doy)")
+  } else {
+    grep("^s\\(doy\\)", rownames(basis), value = TRUE)
   }
-
-  spread_values <- spread$residual_sd[is.finite(spread$residual_sd)]
-  spread_digits <- if (response == "tb") 3L else 1L
+  
+  k_values <- basis[
+    rownames(basis) %in% smooth_terms,
+    "k-index"
+  ]
+  
+  k_values <- k_values[is.finite(k_values)]
+  
+  k_text <- if (length(k_values)) {
+    sprintf("%.3f", min(k_values))
+  } else {
+    "Not applicable"
+  }
+  
+  # 3. Residual autocorrelation -------------------------------
+  
+  get_acf <- function(name) {
+    
+    x <- acf$lag1_correlation[
+      acf$model == name
+    ]
+    
+    if (length(x) != 1L) {
+      stop("Missing or duplicated ACF result: ", name)
+    }
+    
+    sprintf("%.3f", x)
+  }
+  
+  # 4. Residual spread ----------------------------------------
+  
+  spread_values <- spread$residual_sd[
+    is.finite(spread$residual_sd)
+  ]
+  
+  digits <- if (response == "tb") 3L else 1L
+  
   spread_text <- if (length(spread_values)) {
-    paste(report_number(range(spread_values), spread_digits), collapse = "–")
+    paste(
+      sprintf(
+        paste0("%.", digits, "f"),
+        range(spread_values)
+      ),
+      collapse = "–"
+    )
   } else {
     "—"
   }
-  unit <- switch(response, activity = "percentage points", hr = "bpm", tb = "°C")
-
+  
+  unit <- switch(
+    response,
+    hr = "bpm",
+    tb = "°C",
+    activity = "percentage points"
+  )
+  
+  # 5. Assemble diagnostic table ------------------------------
+  
   table <- tibble::tibble(
     Diagnostic = c(
       "Observations",
       "Adjusted R²",
       "Deviance explained",
-      "Minimum temporal k-index",
+      paste0("Minimum ", analysis, " k-index"),
       "Lag-1 correlation before AR(1)",
       "Lag-1 correlation after AR(1)",
-      paste0("Residual SD across fitted-value deciles (", unit, ")")
+      paste0(
+        "Residual SD across fitted-value deciles (",
+        unit, ")"
+      )
     ),
+    
     Result = c(
       report_number(fit$n[1]),
-      report_number(fit$adjusted_R2[1], 3),
+      sprintf("%.3f", fit$adjusted_R2[1]),
       sprintf("%.1f%%", 100 * fit$deviance_explained[1]),
       k_text,
       get_acf("Without AR(1)"),
@@ -319,19 +444,42 @@ show_validation <- function(validation, response = c("activity", "hr", "tb")) {
       spread_text
     )
   )
-
+  
+  # 6. Additional diagnostics for activity --------------------
+  
   if (response == "activity") {
+    
     table <- dplyr::bind_rows(
       table,
+      
       tibble::tibble(
-        Diagnostic = "Fitted values outside 0–100%",
-        Result = sprintf("%.2f%%", fit$percent_outside_0_100[1])
+        Diagnostic = c(
+          "Range of fitted activity values",
+          "Fitted values outside 0–100%"
+        ),
+        Result = c(
+          sprintf(
+            "%.1f–%.1f%%",
+            fit$predicted_min[1],
+            fit$predicted_max[1]
+          ),
+          sprintf(
+            "%.2f%%",
+            fit$percent_outside_0_100[1]
+          )
+        )
       )
     )
   }
-
-  knitr::kable(table, align = c("l", "r"))
+  
+  # 7. Display table ------------------------------------------
+  
+  knitr::kable(
+    table,
+    align = c("l", "r")
+  )
 }
+
 
 plot_temporal_qq <- function(model, title) {
   r <- model$std.rsd
@@ -342,6 +490,10 @@ plot_temporal_qq <- function(model, title) {
   r <- sample(r, min(10000L, length(r)))
   stats::qqnorm(r, main = title, pch = 16, cex = 0.35)
   stats::qqline(r, col = "red", lwd = 1.5)
+}
+
+plot_model_qq <- function(model, title) {
+  plot_temporal_qq(model, title)
 }
 
 # 7. Annual metric tables with model-based 95% intervals -----------------------

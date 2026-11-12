@@ -189,8 +189,19 @@ predict_seasonal_annual <- function(
     population_label = reference_population
   )
   
-  # Main figure: marginal feeding curves across all populations and sexes.
-  append_all_population_feeding(model, dat, annual)
+  # Main feeding comparison --------------------------------------
+  
+  annual <- append_all_population_feeding(
+    model, dat, annual
+  )
+  
+  # Main sex comparison ------------------------------------------
+  
+  annual <- append_all_population_sex(
+    model, annual
+  )
+  
+  return(annual)
 }
 
 # 3. Balanced feeding standardisation across populations and sexes ------------
@@ -381,6 +392,186 @@ append_all_population_feeding <- function(
   annual
 }
 
+
+# 3.1 Sex-specific trajectories across all populations ---------
+
+append_all_population_sex <- function(model, annual) {
+  
+  # 1. Identify the existing predictions ----------------------
+  
+  idx <- function(data, focal_value, series_value) {
+    
+    i <- which(
+      data$focal == focal_value &
+        data$series_id == series_value
+    )
+    
+    i[order(data$doy[i])]
+  }
+  
+  i_unfed <- idx(
+    annual$curves, "feeding_all", "no"
+  )
+  
+  i_fed <- idx(
+    annual$curves, "feeding_all", "yes"
+  )
+  
+  i_diff <- idx(
+    annual$contrasts, "sex", "male_minus_female"
+  )
+  
+  # All trajectories must contain 365 ordered days.
+  if (
+    any(lengths(list(i_unfed, i_fed, i_diff)) != 365L) ||
+    !identical(annual$curves$doy[i_unfed], 1:365) ||
+    !identical(annual$curves$doy[i_fed], 1:365) ||
+    !identical(annual$contrasts$doy[i_diff], 1:365)
+  ) {
+    stop("Could not align sex and feeding predictions.")
+  }
+  
+  # 2. Standardise across populations and feeding regimes -----
+  
+  # feeding_all is already averaged equally across
+  # populations and both sexes.
+  #
+  # Average fed and unfed trajectories equally to obtain
+  # the midpoint between the female and male trajectories.
+  
+  X_mid <- (
+    annual$X[i_unfed, , drop = FALSE] +
+      annual$X[i_fed, , drop = FALSE]
+  ) / 2
+  
+  # Male-minus-female difference from the fitted GAMM.
+  # This is independent of feeding and population because
+  # M7 has no sex-by-feeding or sex-by-population interaction.
+  
+  X_diff <- annual$X_contrasts[
+    i_diff, , drop = FALSE
+  ]
+  
+  # Recover standardised female and male trajectories.
+  X_female <- X_mid - X_diff / 2
+  X_male <- X_mid + X_diff / 2
+  
+  X_curves <- rbind(X_female, X_male)
+  
+  # 3. Calculate fitted values and 95% intervals --------------
+  
+  beta <- stats::coef(model)
+  
+  V <- tryCatch(
+    stats::vcov(model, unconditional = TRUE),
+    error = function(e) stats::vcov(model)
+  )
+  
+  estimate <- function(X) {
+    
+    fit <- as.numeric(X %*% beta)
+    
+    se <- sqrt(pmax(
+      0,
+      rowSums((X %*% V) * X)
+    ))
+    
+    tibble::tibble(
+      fit = fit,
+      se = se,
+      lower = fit - 1.96 * se,
+      upper = fit + 1.96 * se
+    )
+  }
+  
+  # 4. Create female and male prediction tables ----------------
+  
+  keys <- tidyr::expand_grid(
+    series_id = c("f", "m"),
+    doy = 1:365
+  )
+  
+  sex_curves <- dplyr::bind_cols(
+    
+    tibble::tibble(
+      focal = "sex_all",
+      series_id = keys$series_id,
+      group = ifelse(
+        keys$series_id == "f",
+        "Female",
+        "Male"
+      ),
+      doy = keys$doy,
+      population = "All populations",
+      sex = keys$series_id,
+      winter_feeding = "Fed and unfed (equal weight)"
+    ),
+    
+    estimate(X_curves)
+  )
+  
+  # 5. Create the male-minus-female contrast ------------------
+  
+  sex_contrast <- dplyr::bind_cols(
+    
+    tibble::tibble(
+      focal = "sex_all",
+      series_id = "male_minus_female",
+      group = "Male minus female",
+      doy = 1:365,
+      population = "All populations",
+      sex = NA_character_,
+      winter_feeding = "Fed and unfed (equal weight)"
+    ),
+    
+    estimate(X_diff)
+  )
+  
+  # 6. Create profile metadata --------------------------------
+  
+  sex_profiles <- tibble::tibble(
+    focal = "sex_all",
+    series_id = c("f", "m"),
+    group = c("Female", "Male"),
+    population = "All populations",
+    winter_feeding = "Fed and unfed (equal weight)",
+    sex = c("f", "m")
+  )
+  
+  # 7. Append predictions to the existing annual results ------
+  
+  # Preserve the exact row order of the lpmatrix objects.
+  # The uncertainty simulations depend on this alignment.
+  
+  annual$profiles <- dplyr::bind_rows(
+    annual$profiles,
+    sex_profiles
+  )
+  
+  annual$curves <- dplyr::bind_rows(
+    annual$curves,
+    sex_curves
+  )
+  
+  annual$X <- rbind(
+    annual$X,
+    X_curves
+  )
+  
+  annual$contrasts <- dplyr::bind_rows(
+    annual$contrasts,
+    sex_contrast
+  )
+  
+  annual$X_contrasts <- rbind(
+    annual$X_contrasts,
+    X_diff
+  )
+  
+  return(annual)
+}
+
+
 # 4. Annual/seasonal model-derived point estimates ----------------------------
 
 seasonal_summary_vector <- function(fit, doy, kind = c("trajectory", "contrast")) {
@@ -545,8 +736,13 @@ seasonal_plot_theme <- function() {
     )
 }
 
-plot_seasonal_annual <- function(annual, focal = c("feeding_all", "feeding_raetikon", "feeding", "sex", "population"),
-                                 y_label = "Heart rate (bpm)", observations = NULL) {
+plot_seasonal_annual <- function(
+    annual,
+    focal = c("feeding_all", "feeding_raetikon", "feeding", "sex_all", "sex",
+      "population"),
+    y_label = "Heart rate (bpm)",
+    observations = NULL
+) {
   focal <- match.arg(focal)
   d <- dplyr::filter(annual$curves, .data$focal == .env$focal)
   if (!nrow(d)) stop("No curves for focal = ", focal)
@@ -616,8 +812,306 @@ plot_seasonal_annual <- function(annual, focal = c("feeding_all", "feeding_raeti
       ggplot2::scale_fill_manual(values = feeding_colours)
   }
   
+  # sex-specific colours -------------------------------
+  
+  if (focal %in% c("sex", "sex_all")) {
+    
+    sex_colours <- c(
+      Female = "#D55E00",
+      Male = "#0072B2"
+    )
+    
+    p <- p +
+      ggplot2::scale_colour_manual(values = sex_colours) +
+      ggplot2::scale_fill_manual(values = sex_colours)
+  }
+  
   p
 }
+
+
+# 8. Sex-specific annotations for the manuscript figure ------------
+
+add_seasonal_sex_annotations <- function(
+    plot, result, response = c("HR", "TB")
+) {
+  
+  response <- match.arg(response)
+  
+  # 8.1 Extract the standardised female and male curves ----------
+  
+  curves <- result$annual$curves |>
+    dplyr::filter(focal == "sex_all")
+  
+  female <- curves |>
+    dplyr::filter(series_id == "f") |>
+    dplyr::arrange(doy)
+  
+  male <- curves |>
+    dplyr::filter(series_id == "m") |>
+    dplyr::arrange(doy)
+  
+  if (nrow(female) != 365L || nrow(male) != 365L) {
+    stop("Expected 365 female and male predictions.")
+  }
+  
+  y_span <- diff(range(
+    curves$lower, curves$upper, finite = TRUE
+  ))
+  
+  # 8.2 Formatting helpers --------------------------------------
+  
+  format_day <- function(doy) {
+    date <- as.Date("2001-01-01") + round(doy) - 1L
+    paste(
+      format(date, "%d"),
+      month.abb[as.integer(format(date, "%m"))]
+    )
+  }
+  
+  format_value <- function(value) {
+    if (response == "HR") {
+      sprintf("%.1f bpm", value)
+    } else {
+      sprintf("%.3f °C", value)
+    }
+  }
+  
+  # Find an extremum within a specified calendar period
+  pick_extremum <- function(dat, start, end, type = "min") {
+    
+    first_day <- as.integer(
+      as.Date(start) - as.Date("2001-01-01")
+    ) + 1L
+    
+    last_day <- as.integer(
+      as.Date(end) - as.Date("2001-01-01")
+    ) + 1L
+    
+    idx <- which(
+      dat$doy >= first_day & dat$doy <= last_day
+    )
+    
+    if (!length(idx)) {
+      stop("No predictions within the specified window.")
+    }
+    
+    if (type == "min") {
+      idx[which.min(dat$fit[idx])]
+    } else {
+      idx[which.max(dat$fit[idx])]
+    }
+  }
+  
+  # Create one annotation
+  annotation <- function(dat, i, title, dx, dy, extra = NULL) {
+    
+    label <- paste0(
+      title, "\n",
+      format_value(dat$fit[i]), " · ",
+      format_day(dat$doy[i])
+    )
+    
+    if (!is.null(extra)) {
+      label <- paste0(label, "\n", extra)
+    }
+    
+    tibble::tibble(
+      group = as.character(dat$group[i]),
+      doy = dat$doy[i],
+      value = dat$fit[i],
+      label = label,
+      dx = dx,
+      dy = dy
+    )
+  }
+  
+  # 8.3 HR annotations ------------------------------------------
+  
+  if (response == "HR") {
+    
+    female_peak <- which.max(female$fit)
+    male_peak <- which.max(male$fit)
+    
+    # Female secondary autumn peak
+    female_shoulder <- pick_extremum(
+      female,
+      "2001-08-20",
+      "2001-10-15",
+      "max"
+    )
+    
+    male_dip <- pick_extremum(
+      male, "2001-09-01", "2001-10-10", "min"
+    )
+    
+    male_post_peak <- pick_extremum(
+      male, "2001-10-11", "2001-11-15", "max"
+    )
+    
+    recovery <- male$fit[male_post_peak] -
+      male$fit[male_dip]
+    
+    annotations <- dplyr::bind_rows(
+      
+      annotation(
+        female, female_peak,
+        "Female annual peak",
+        dx = -35, dy = 0.16
+      ),
+      
+      annotation(
+        female, female_shoulder,
+        "Female autumn shoulder",
+        dx = 5,
+        dy = 0.20
+      ),
+      
+      annotation(
+        male, male_peak,
+        "Male annual peak",
+        dx = 50, dy = 0.10
+      ),
+      
+      annotation(
+        male, male_dip,
+        "Male rut-associated dip",
+        dx = -38, dy = -0.15
+      ),
+      
+      annotation(
+        male, male_post_peak,
+        "Male post-rut peak",
+        dx = 38, dy = 0.20,
+        extra = sprintf(
+          "Recovery: +%.1f bpm", recovery
+        )
+      )
+    )
+    
+    # 8.4 TB annotations ------------------------------------------
+    
+  } else {
+    
+    female_min <- which.min(female$fit)
+    female_max <- which.max(female$fit)
+    
+    male_min <- which.min(male$fit)
+    male_max <- which.max(male$fit)
+    
+    # Summer maximum followed by an autumn decline in males
+    male_summer_peak <- pick_extremum(
+      male, "2001-06-01", "2001-08-15", "max"
+    )
+    
+    male_autumn_low <- pick_extremum(
+      male, "2001-09-01", "2001-10-15", "min"
+    )
+    
+    male_drop <- male$fit[male_summer_peak] -
+      male$fit[male_autumn_low]
+    
+    annotations <- dplyr::bind_rows(
+      
+      annotation(
+        female, female_min,
+        "Female annual minimum",
+        dx = 20, dy = 0.48
+      ),
+      
+      annotation(
+        male, male_min,
+        "Male annual minimum",
+        dx = 35, dy = -0.13
+      ),
+      
+      annotation(
+        female, female_max,
+        "Female annual maximum",
+        dx = 85, dy = 0.18
+      ),
+      
+      annotation(
+        male, male_max,
+        "Male annual maximum",
+        dx = -42, dy = 0.17
+      ),
+      
+      annotation(
+        male, male_autumn_low,
+        "Male autumn decline",
+        dx = -15, dy = -0.20,
+        extra = sprintf(
+          "Drop from summer: %.3f °C", male_drop
+        )
+      )
+    )
+  }
+  
+  # 8.5 Calculate label coordinates -----------------------------
+  
+  # Edit dx to move a label horizontally (days).
+  # Edit dy to move it vertically (fraction of y-axis range).
+  
+  annotations <- annotations |>
+    dplyr::mutate(
+      label_x = pmax(15, pmin(350, doy + dx)),
+      label_y = value + dy * y_span
+    )
+  
+  # 8.6 Draw annotations ----------------------------------------
+  
+  plot +
+    
+    ggplot2::geom_segment(
+      data = annotations,
+      ggplot2::aes(
+        x = doy,
+        y = value,
+        xend = label_x,
+        yend = label_y
+      ),
+      inherit.aes = FALSE,
+      colour = "grey45",
+      linewidth = 0.35
+    ) +
+    
+    ggplot2::geom_point(
+      data = annotations,
+      ggplot2::aes(
+        x = doy,
+        y = value,
+        colour = group
+      ),
+      inherit.aes = FALSE,
+      size = 2.5,
+      show.legend = FALSE
+    ) +
+    
+    ggplot2::geom_label(
+      data = annotations,
+      ggplot2::aes(
+        x = label_x,
+        y = label_y,
+        label = label
+      ),
+      inherit.aes = FALSE,
+      fill = "white",
+      alpha = 0.95,
+      colour = "black",
+      linewidth = 0,
+      size = 2.9,
+      lineheight = 0.95,
+      label.padding = grid::unit(0.06, "lines")
+    ) +
+    
+    ggplot2::coord_cartesian(clip = "off") +
+    
+    ggplot2::theme(
+      plot.margin = ggplot2::margin(14, 20, 10, 10)
+    )
+}
+
 
 plot_seasonal_observed <- function(dat, annual,
                                    focal = c("feeding_raetikon", "feeding", "sex", "population"),
@@ -671,8 +1165,201 @@ plot_seasonal_observed <- function(dat, annual,
   plot_seasonal_annual(annual, focal, y_label, observations = obs)
 }
 
-plot_seasonal_contrast <- function(annual, focal = c("feeding_all", "feeding_raetikon", "feeding", "sex"),
-                                   y_label = "Difference (response units)") {
+
+# 8. Supplementary sex-specific observed-versus-fitted figures ----
+
+plot_seasonal_sex_supplement <- function(
+    dat, annual, y_label
+) {
+  
+  # 8.1 Check available predictions ----------------------------
+  
+  if (!"sex_all" %in% annual$curves$focal) {
+    stop("sex_all predictions are missing.")
+  }
+  
+  # 8.2 Calculate observed daily summaries --------------------
+  
+  # Seasonal data contain one median per animal-day.
+  # For each sex and day of year, calculate the median
+  # across the available animal-day observations.
+  
+  obs <- dat |>
+    dplyr::filter(
+      is.finite(y),
+      doy %in% 1:365,
+      as.character(sex) %in% c("f", "m")
+    ) |>
+    dplyr::mutate(
+      group = dplyr::case_when(
+        as.character(sex) == "f" ~ "Female",
+        as.character(sex) == "m" ~ "Male"
+      )
+    ) |>
+    dplyr::group_by(doy, group) |>
+    dplyr::summarise(
+      y_obs = stats::median(y),
+      n_animals = dplyr::n_distinct(ID),
+      .groups = "drop"
+    )
+  
+  # 8.3 Plot observed and fitted trajectories -----------------
+  
+  p <- plot_seasonal_annual(
+    annual = annual,
+    focal = "sex_all",
+    y_label = y_label,
+    observations = obs
+  )
+  
+  # 8.4 Match the supplementary figure style ------------------
+  
+  p +
+    ggplot2::theme_classic(base_size = 13) +
+    ggplot2::theme(
+      legend.position = "top",
+      legend.text = ggplot2::element_text(size = 11),
+      
+      axis.title = ggplot2::element_text(size = 13),
+      
+      axis.text = ggplot2::element_text(
+        size = 11,
+        colour = "black"
+      ),
+      
+      axis.line = ggplot2::element_line(
+        linewidth = 0.5,
+        colour = "black"
+      ),
+      
+      axis.ticks = ggplot2::element_line(
+        linewidth = 0.4,
+        colour = "black"
+      ),
+      
+      panel.grid.major.y = ggplot2::element_line(
+        colour = "grey88",
+        linewidth = 0.3
+      ),
+      
+      panel.grid.major.x = ggplot2::element_blank(),
+      panel.grid.minor = ggplot2::element_blank()
+    )
+}
+
+
+# 9. Supplementary feeding-specific observed-versus-fitted figures ----
+
+plot_seasonal_feeding_supplement <- function(
+    dat, annual, y_label,
+    focal = c("feeding_all", "feeding_raetikon")
+) {
+  
+  focal <- match.arg(focal)
+  
+  # 9.1 Check prediction availability --------------------------
+  
+  if (!focal %in% annual$curves$focal) {
+    stop("Missing predictions for: ", focal)
+  }
+  
+  # 9.2 Select observations -----------------------------------
+  
+  # Rätikon-only observations when requested.
+  if (focal == "feeding_raetikon") {
+    dat <- dat |>
+      dplyr::filter(
+        as.character(population) ==
+          annual$reference$population
+      )
+  }
+  
+  # The seasonal dataset contains one median per animal-day.
+  #
+  # Calculate observed medians within each sex and feeding
+  # regime, then average females and males equally.
+  
+  obs <- dat |>
+    dplyr::filter(
+      is.finite(y),
+      doy %in% 1:365,
+      as.character(winter_feeding) %in% c("no", "yes"),
+      as.character(sex) %in% c("f", "m")
+    ) |>
+    dplyr::mutate(
+      winter_feeding = as.character(winter_feeding),
+      sex = as.character(sex)
+    ) |>
+    dplyr::group_by(doy, winter_feeding, sex) |>
+    dplyr::summarise(
+      sex_median = stats::median(y),
+      .groups = "drop"
+    ) |>
+    dplyr::group_by(doy, winter_feeding) |>
+    dplyr::summarise(
+      y_obs = mean(sex_median),
+      n_sexes = dplyr::n_distinct(sex),
+      .groups = "drop"
+    ) |>
+    dplyr::filter(n_sexes == 2L) |>
+    dplyr::mutate(
+      group = dplyr::if_else(
+        winter_feeding == "yes",
+        "Fed",
+        "Unfed"
+      )
+    )
+  
+  # 9.3 Plot observations and model predictions ----------------
+  
+  p <- plot_seasonal_annual(
+    annual = annual,
+    focal = focal,
+    y_label = y_label,
+    observations = obs
+  )
+  
+  # 9.4 Match existing supplementary style --------------------
+  
+  p +
+    ggplot2::theme_classic(base_size = 13) +
+    ggplot2::theme(
+      legend.position = "top",
+      legend.text = ggplot2::element_text(size = 11),
+      
+      axis.title = ggplot2::element_text(size = 13),
+      
+      axis.text = ggplot2::element_text(
+        size = 11,
+        colour = "black"
+      ),
+      
+      axis.line = ggplot2::element_line(
+        linewidth = 0.5,
+        colour = "black"
+      ),
+      
+      axis.ticks = ggplot2::element_line(
+        linewidth = 0.4,
+        colour = "black"
+      ),
+      
+      panel.grid.major.y = ggplot2::element_line(
+        colour = "grey88",
+        linewidth = 0.3
+      ),
+      
+      panel.grid.major.x = ggplot2::element_blank(),
+      panel.grid.minor = ggplot2::element_blank()
+    )
+}
+
+
+plot_seasonal_contrast <- function(
+    annual,
+    focal = c("feeding_all", "feeding_raetikon", "feeding", "sex_all", "sex"),
+    y_label = "Difference (response units)"
+) {
   focal <- match.arg(focal)
   d <- dplyr::filter(annual$contrasts, .data$focal == .env$focal)
   dates <- as.Date(sprintf("2001-%02d-15", 1:12))
@@ -719,6 +1406,23 @@ make_seasonal_annual_figure <- function(
   ) +
     ggplot2::labs(tag = "b")
   
+  # Annotate the sex-specific manuscript figure ------------------
+  
+  if (focal == "sex_all") {
+    
+    hr <- add_seasonal_sex_annotations(
+      plot = hr,
+      result = hr_metrics,
+      response = "HR"
+    )
+    
+    tb <- add_seasonal_sex_annotations(
+      plot = tb,
+      result = tb_metrics,
+      response = "TB"
+    )
+  }
+  
   # 2. Panel-letter formatting -------------------------------
   
   tag_theme <- ggplot2::theme(
@@ -763,3 +1467,262 @@ save_seasonal_annual_figure <- function(
                   units = "mm", dpi = 600, compression = "lzw", bg = "white")
   c(pdf_file, tiff_file)
 }
+
+
+# =============================================================================
+# SUPPLEMENTARY FIGURES | OBSERVATION-MATCHED SEASONAL PREDICTIONS
+# =============================================================================
+
+# 1. Aggregate observed and fitted values with identical weights ------------
+
+prepare_seasonal_matched_plot <- function(
+    model, dat, focal = c("sex", "feeding")
+) {
+  
+  focal <- match.arg(focal)
+  
+  # 1.1 Select valid daily observations -----------------------
+  
+  d <- dat |>
+    dplyr::filter(
+      is.finite(y),
+      doy %in% 1:365,
+      as.character(sex) %in% c("f", "m"),
+      as.character(winter_feeding) %in% c("no", "yes")
+    ) |>
+    dplyr::mutate(
+      group = if (focal == "sex") {
+        dplyr::recode(
+          as.character(sex),
+          f = "Female",
+          m = "Male"
+        )
+      } else {
+        dplyr::recode(
+          as.character(winter_feeding),
+          no = "Unfed",
+          yes = "Fed"
+        )
+      },
+      
+      secondary = if (focal == "sex") {
+        as.character(winter_feeding)
+      } else {
+        as.character(sex)
+      }
+    )
+  
+  # 1.2 For sex comparisons, retain common observed cells -----
+  # Both sexes must occur within the same population,
+  # feeding regime and day of year.
+  
+  if (focal == "sex") {
+    
+    shared_cells <- d |>
+      dplyr::distinct(
+        doy, population, winter_feeding, sex
+      ) |>
+      dplyr::count(
+        doy, population, winter_feeding,
+        name = "n_sexes"
+      ) |>
+      dplyr::filter(n_sexes == 2L) |>
+      dplyr::select(
+        doy, population, winter_feeding
+      )
+    
+    d <- dplyr::semi_join(
+      d,
+      shared_cells,
+      by = c("doy", "population", "winter_feeding")
+    )
+  }
+  
+  if (nrow(d) == 0L) {
+    stop("No supported observations for focal = ", focal)
+  }
+  
+  # 1.3 Calculate hierarchical aggregation weights ------------
+  #
+  # Each represented population contributes equally.
+  # Within populations, represented secondary groups
+  # (feeding regimes or sexes) contribute equally.
+  # Within each cell, animal-day records contribute equally.
+  
+  d <- d |>
+    dplyr::group_by(
+      doy, group, population, secondary
+    ) |>
+    dplyr::mutate(
+      n_cell = dplyr::n()
+    ) |>
+    dplyr::ungroup() |>
+    
+    dplyr::group_by(
+      doy, group, population
+    ) |>
+    dplyr::mutate(
+      n_secondary = dplyr::n_distinct(secondary)
+    ) |>
+    dplyr::ungroup() |>
+    
+    dplyr::group_by(doy, group) |>
+    dplyr::mutate(
+      n_populations = dplyr::n_distinct(population)
+    ) |>
+    dplyr::ungroup() |>
+    
+    dplyr::mutate(
+      plot_weight = 1 /
+        (n_cell * n_secondary * n_populations)
+    )
+  
+  # 1.4 Define the daily prediction groups --------------------
+  
+  keys <- d |>
+    dplyr::distinct(doy, group) |>
+    dplyr::arrange(group, doy) |>
+    dplyr::mutate(group_id = dplyr::row_number())
+  
+  d <- dplyr::left_join(
+    d, keys,
+    by = c("doy", "group")
+  )
+  
+  # Each group's weights must sum to one.
+  weight_sums <- rowsum(
+    matrix(d$plot_weight, ncol = 1),
+    d$group_id,
+    reorder = TRUE
+  )[, 1]
+  
+  if (any(abs(weight_sums - 1) > 1e-8)) {
+    stop("Prediction weights do not sum to one.")
+  }
+  
+  # 1.5 Obtain model predictions for the actual observations --
+  
+  X <- stats::predict(
+    model,
+    newdata = as.data.frame(d),
+    type = "lpmatrix",
+    discrete = FALSE
+  )
+  
+  # Retain individual random effects.
+  # The prediction matrix is averaged with the same
+  # weights as the observed animal-day values.
+  
+  X_average <- rowsum(
+    sweep(X, 1, d$plot_weight, "*"),
+    group = d$group_id,
+    reorder = TRUE
+  )
+  
+  observed <- rowsum(
+    matrix(d$y * d$plot_weight, ncol = 1),
+    group = d$group_id,
+    reorder = TRUE
+  )[, 1]
+  
+  # 1.6 Calculate fitted values and uncertainty ---------------
+  
+  beta <- stats::coef(model)
+  
+  V <- tryCatch(
+    stats::vcov(model, unconditional = TRUE),
+    error = function(e) stats::vcov(model)
+  )
+  
+  fit <- as.numeric(X_average %*% beta)
+  
+  se <- sqrt(pmax(
+    0,
+    rowSums((X_average %*% V) * X_average)
+  ))
+  
+  # 1.7 Return the observation-matched summary ----------------
+  
+  tibble::tibble(
+    doy = keys$doy,
+    group = keys$group,
+    observed = observed,
+    fit = fit,
+    lower = fit - 1.96 * se,
+    upper = fit + 1.96 * se
+  )
+}
+
+
+# 2. Create the supplementary plot -----------------------------------------
+
+# Supplementary figures: observed data + standardised GAMM curves ----
+
+plot_seasonal_matched_supplement <- function(
+    model, dat, annual,
+    focal = c("sex", "feeding"),
+    y_label
+) {
+  
+  focal <- match.arg(focal)
+  
+  # 1. Observed data ------------------------------------------
+  # Keep the hierarchical weighting method used previously.
+  
+  observed <- prepare_seasonal_matched_plot(
+    model = model,
+    dat = dat,
+    focal = focal
+  ) |>
+    dplyr::transmute(
+      doy,
+      group,
+      y_obs = observed
+    )
+  
+  # 2. Select the original smooth GAMM predictions ------------
+  
+  prediction_focal <- if (focal == "sex") {
+    "sex_all"
+  } else {
+    "feeding_all"
+  }
+  
+  # 3. Plot observed points + original fitted curves ----------
+  
+  p <- plot_seasonal_annual(
+    annual = annual,
+    focal = prediction_focal,
+    y_label = y_label,
+    observations = observed
+  )
+  
+  # 4. Match supplementary figure styling ---------------------
+  
+  p +
+    ggplot2::theme_classic(base_size = 13) +
+    ggplot2::theme(
+      legend.position = "top",
+      legend.text = ggplot2::element_text(size = 11),
+      axis.title = ggplot2::element_text(size = 13),
+      axis.text = ggplot2::element_text(
+        size = 11,
+        colour = "black"
+      ),
+      axis.line = ggplot2::element_line(
+        linewidth = 0.5,
+        colour = "black"
+      ),
+      axis.ticks = ggplot2::element_line(
+        linewidth = 0.4,
+        colour = "black"
+      ),
+      panel.grid.major.y = ggplot2::element_line(
+        colour = "grey88",
+        linewidth = 0.3
+      ),
+      panel.grid.major.x = ggplot2::element_blank(),
+      panel.grid.minor = ggplot2::element_blank()
+    )
+}
+
