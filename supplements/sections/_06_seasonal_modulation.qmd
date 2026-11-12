@@ -110,6 +110,8 @@ show_validation(
 )
 ```
 
+The residual distribution showed deviations from normality in the upper tail, potentially reflecting rare episodes of elevated rumen temperature that were retained as physiologically plausible observations.
+
 ```{r}
 #| label: seasonal-tb-qq
 #| fig-width: 6

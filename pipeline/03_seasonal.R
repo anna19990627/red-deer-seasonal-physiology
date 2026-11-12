@@ -209,7 +209,7 @@ seasonal_targets <- list(
       k_feeding = 12,
       k_sex = 12,
       k_pop = 6,
-      rho_value = 0.6
+      rho_value = 0.5
     )
   ),
   
