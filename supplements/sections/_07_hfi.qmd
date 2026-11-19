@@ -104,3 +104,16 @@ plot_hfi_qq_pair(hfi_activity_report$models, "Activity")
 
 show_hfi_metrics(hfi_activity_report$metrics)
 ```
+
+```{r}
+#| label: fig-hfi-combined-supplement-obs
+#| echo: false
+#| fig-width: 8.27
+#| fig-height: 10.63
+#| fig-dpi: 300
+#| fig-align: center
+#| fig-cap: 'Adjusted observed summaries and model-standardised diel physiology by HFI class. Activity occupies panels A–B, stationary heart rate C–D, and rumen temperature E–F; summer is left and winter right. Blue denotes Low HFI (≤ 6.6), orange High HFI (> 6.6). Lines average sexes and unique observed season days equally, excluding population/individual random intercepts; ribbons show approximate pointwise 95% confidence intervals. Points subtract fitted population/individual contributions, take medians within animal × HFI class × season day × hour, average animals, then average available season days. They retain observed sex composition and are distinct from the standardised curves. Y-axis scales vary among responses and seasons.'
+
+stopifnot(!is.null(report$hfi_combined_supplement_figure))
+print(report$hfi_combined_supplement_figure)
+```

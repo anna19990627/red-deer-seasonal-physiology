@@ -5,7 +5,7 @@ Within each response, the unchanged M0–M7 candidates are compared by AIC using
 Candidates range from the baseline annual rhythm and individual random intercept to feeding-, sex- and population-associated mean and annual-shape terms. Ordered-factor by-smooths express deviations from the reference groups. Targeted deviance-test p-values are approximate.
 
 ### Stationary heart rate
-
+#### Candidate-model ranking
 AIC, ΔAIC and Akaike weights describe support within the candidate set; residual-deviance reduction is relative to M0.
 
 ```{r}
@@ -16,7 +16,7 @@ AIC, ΔAIC and Akaike weights describe support within the candidate set; residua
 show_temporal_selection(report$seasonal_selection$hr)
 ```
 
-
+#### Targeted comparisons
 Tests evaluate the specified nested additions; deviance reductions depend on the comparison and do not establish causal effects.
 
 ```{r}
@@ -28,7 +28,7 @@ show_temporal_comparisons(report$seasonal_selection$hr)
 ```
 
 ### Rumen temperature
-
+#### Candidate-model ranking
 AIC, ΔAIC and Akaike weights describe support within the candidate set; residual-deviance reduction is relative to M0.
 
 ```{r}
@@ -39,6 +39,7 @@ AIC, ΔAIC and Akaike weights describe support within the candidate set; residua
 show_temporal_selection(report$seasonal_selection$tb)
 ```
 
+#### Targeted comparisons
 Tests evaluate the specified nested additions; deviance reductions depend on the comparison and do not establish causal effects.
 
 ```{r}
@@ -50,7 +51,7 @@ show_temporal_comparisons(report$seasonal_selection$tb)
 ```
 
 ### Activity
-
+#### Candidate-model ranking
 AIC, ΔAIC and Akaike weights describe support within the candidate set; residual-deviance reduction is relative to M0.
 
 ```{r}
@@ -61,6 +62,7 @@ AIC, ΔAIC and Akaike weights describe support within the candidate set; residua
 show_temporal_selection(report$seasonal_selection$activity)
 ```
 
+#### Targeted comparisons
 Tests evaluate the specified nested additions; deviance reductions depend on the comparison and do not establish causal effects.
 
 ```{r}
