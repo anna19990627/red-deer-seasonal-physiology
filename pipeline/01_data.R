@@ -80,7 +80,7 @@ data_targets <- list(
     sample_support,
     make_sample_support(
       list(
-        temporal = list(HR = hr_temporal, TB = tb_temporal, activity = act_temporal),
+        temporal = list(HR = hr_temporal, TB = tb_temporal),
         seasonal = list(HR = hr_seasonal, TB = tb_seasonal, activity = act_seasonal),
         hfi = list(HR = hr_hfi, TB = tb_hfi, activity = act_hfi)
       )

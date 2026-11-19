@@ -5,7 +5,9 @@ format:
   html:
     toc: true
     toc-depth: 3
-  docx: default
+    css: report.css
+  docx:
+    reference-doc: report-reference.docx
 execute:
   echo: false
   warning: false
@@ -25,6 +27,9 @@ editor:
 library(mgcv)
 library(ggplot2)
 source("R/report_helpers.R")
+source("R/table_formatting.R")
+source("R/seasonal_table_helpers.R")
+source("R/hfi_table_helpers.R")
 
 # Read completed targets. Rendering never refits a model.
 report <- load_report_data(store = "../_targets")
@@ -39,6 +44,8 @@ report <- load_report_data(store = "../_targets")
 {{< include sections/_02_model_selection_temporal.qmd >}}
 
 {{< include sections/_05_model_selection_seasonal_modulation.qmd >}}
+
+{{< include sections/_07_hfi_model_selection.qmd >}}
 
 # Supplement III. Modelling results
 
@@ -55,7 +62,6 @@ They include population and individual random intercepts, without sex- or feedin
 
 {{< include sections/_06_seasonal_modulation.qmd >}}
 
+## Modulation of diel physiology by HFI
 
-<!-- Future results: add the seasonal and HFI section includes here once their
-     model-fitting targets exist. The two draft section files are supplied but
-     deliberately not included in the rendered document yet. -->
+{{< include sections/_07_hfi.qmd >}}

@@ -1,10 +1,13 @@
+For models with constant diel amplitude across the year, strongest/weakest dates and the physiology conditional on those dates are undefined and omitted. Amplitude estimates and their intervals remain reported.
+
 ### Diel heart-rate amplitude
 
-**Table Sx. Model-derived annual variation in diel heart-rate amplitude.** The table reports the annual mean and extrema of the fitted diel amplitude, together with the lowest and highest predicted heart rates and their clock times on the days of smallest and largest diel amplitude. Parentheses contain approximate 95% model-based confidence intervals derived from 2,000 coefficient simulations.
+The table reports the annual mean and extrema of the fitted diel amplitude, together with the lowest and highest predicted heart rates and their clock times on the days of smallest and largest diel amplitude. Parentheses contain approximate 95% model-based confidence intervals derived from 2,000 coefficient simulations.
 
 ```{r}
-#| label: temporal-diel-hr-table
+#| label: tbl-compute-temporal-diel-hr-table
 #| results: asis
+#| tbl-cap: 'Model-derived annual variation in diel heart-rate amplitude.'
 
 show_temporal_diel_metrics(
   report$diel$hr$metrics,
@@ -12,25 +15,26 @@ show_temporal_diel_metrics(
 )
 ```
 
+
 ```{r}
-#| label: fig-temporal-diel-hr
-#| fig-cap: 'Observed and model-predicted annual variation in diel heart-rate amplitude. Grey points represent amplitudes derived from cyclic-smoothed observed hourly medians pooled across animals and years. The black line represents model-derived diel amplitude, with approximate pointwise 95% confidence intervals.'
+#| label: fig-compute-supfig-temporal-diel-hr
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
+#| fig-cap: 'Observed and model-predicted annual variation in diel heart-rate amplitude. Grey points represent amplitudes derived from cyclic-smoothed observed hourly medians pooled across animals and years. The black line represents model-derived diel amplitude, with approximate pointwise 95% model-based confidence intervals.'
 
 print(report$diel_observed_plots$hr)
 ```
 
-
 ### Diel rumen-temperature amplitude
 
-**Table Sx. Model-derived annual variation in diel rumen-temperature amplitude.** Metrics were obtained from fitted 24-h trajectories evaluated at 15-minute intervals. Annual extrema, associated temperatures, dates and clock times were recalculated for each of 2,000 coefficient simulations to obtain approximate 95% confidence intervals.
+Metrics were obtained from fitted 24-h trajectories evaluated at 15-minute intervals. Annual extrema, associated temperatures, dates and clock times were recalculated for each of 2,000 coefficient simulations to obtain approximate 95% confidence intervals.
 
 ```{r}
-#| label: temporal-diel-tb-table
+#| label: tbl-compute-temporal-diel-tb-table
 #| results: asis
+#| tbl-cap: 'Model-derived annual variation in diel rumen-temperature amplitude.'
 
 show_temporal_diel_metrics(
   report$diel$tb$metrics,
@@ -39,12 +43,13 @@ show_temporal_diel_metrics(
 ```
 
 ```{r}
-#| label: fig-temporal-diel-tb
-#| fig-cap: 'Observed and model-predicted annual variation in diel rumen-temperature amplitude. Grey points represent amplitudes derived from cyclic-smoothed observed hourly medians pooled across animals and years. The black line represents model-derived diel amplitude, with approximate pointwise 95% confidence intervals.'
+#| label: fig-compute-supfig-temporal-diel-tb
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
+#| fig-cap: 'Observed and model-predicted annual variation in diel rumen-temperature amplitude. Grey points represent amplitudes derived from cyclic-smoothed observed hourly medians pooled across animals and years. The black line represents model-derived diel amplitude, with approximate pointwise 95% model-based confidence intervals.'
 
 print(report$diel_observed_plots$tb)
 ```
+

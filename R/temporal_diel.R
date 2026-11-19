@@ -1,27 +1,21 @@
-
 # =============================================================================
-# TEMPORAL BASELINE | ANNUAL VARIATION IN DIEL AMPLITUDE
+# TEMPORAL DIEL AMPLITUDE AND UNCERTAINTY
 # =============================================================================
-# Input: temporal GAMM (mgcv::bam) and corresponding HOURLY model data.
-# This script defines functions only; it does not fit or refit GAMMs.
-#
-# 1. Model-derived daily diel amplitudes and uncertainty
-# 2. Descriptive observed diel amplitudes (supplement)
-# 3. Shared plotting style
-# 4. Main manuscript figure (HR + TB)
-# 5. Separate supplementary figures (HR / TB)
-# 6. Export the manuscript figure
-#
-# Loaded automatically by tar_source("R") in _targets.R.
+# Input: fitted temporal GAMMs and their corresponding hourly HR/TB datasets.
+# Estimate daily max-minus-min amplitudes and model-based uncertainty.
+# Observed amplitudes are descriptive summaries, not model-adjusted predictions.
 
+# 1. Model-predicted diel amplitude --------------------------------------------
+# Predict at 15-minute intervals for all 365 days, then simulate uncertainty.
 
-# 1. Model-derived diel amplitudes and confidence intervals --------------------
-
-analyse_temporal_diel <- function(model, dat,
-                                  n_draws = 2000L,
-                                  seed = 12345L) {
+analyse_temporal_diel <- function(
+    model,
+    dat,
+    n_draws = 2000L,
+    seed = 12345L
+) {
   
-  # 1.1 Input checks ----------------------------------------------------------
+  # Check that the model data and simulation settings are usable.
   
   required <- c("doy", "Hour", "population", "ID")
   missing <- setdiff(required, names(dat))
@@ -36,6 +30,7 @@ analyse_temporal_diel <- function(model, dat,
     stop("Expected nonempty data and an integer n_draws >= 100.")
   }
   
+  # These factor levels are placeholders; random intercepts are excluded.
   population_levels <- levels(factor(dat$population))
   ID_levels <- levels(factor(dat$ID))
   
@@ -43,8 +38,7 @@ analyse_temporal_diel <- function(model, dat,
     stop("Population and ID must have valid factor levels.")
   }
   
-  # 1.2 Prediction grid: 365 days x 96 quarter-hours -------------------------
-  # Hour varies fastest, so each 24-h curve occupies 96 consecutive rows.
+  # Prediction grid: 365 days × 96 quarter-hour times (15-minute spacing).
   
   hours <- seq(0, 23.75, by = 0.25)
   n_hours <- length(hours)
@@ -66,7 +60,7 @@ analyse_temporal_diel <- function(model, dat,
       )
     )
   
-  # 1.3 Linear predictor, excluding random intercepts ------------------------
+  # X links prediction points to coefficients; V describes their uncertainty.
   
   X_full <- stats::predict(
     model,
@@ -86,8 +80,7 @@ analyse_temporal_diel <- function(model, dat,
     stop("Model coefficients and prediction matrix do not match.")
   }
   
-  # Exclude population and individual random intercepts.
-  # This is equivalent to setting their contributions to zero.
+  # Focus on the shared temporal pattern, not any particular animal or population.
   
   keep <- !grepl(
     "^s\\((population|ID)\\)",
@@ -100,7 +93,8 @@ analyse_temporal_diel <- function(model, dat,
   
   rm(X_full, V_full)
   
-  # 1.4 Point-estimate diel amplitudes ----------------------------------------
+  # Reshape predictions into a 96-times-by-365-days matrix and find
+  # the maximum minus minimum within each day.
   
   fitted_surface <- matrix(
     as.numeric(X %*% beta),
@@ -116,6 +110,7 @@ analyse_temporal_diel <- function(model, dat,
     fitted_surface, 2L, which.max
   )
   
+  # Select each day's minimum and maximum by row/column index.
   day_index <- seq_len(n_days)
   
   point_min <- fitted_surface[
@@ -128,9 +123,7 @@ analyse_temporal_diel <- function(model, dat,
   
   point_amplitude <- point_max - point_min
   
-  # 1.5 Model-coefficient simulations ----------------------------------------
-  # These are model-based simulations, not animal-level bootstraps.
-  # Process one day at a time to limit memory usage.
+  # Draw plausible coefficients, without refitting the GAMM or resampling animals.
   
   set.seed(seed)
   
@@ -140,7 +133,7 @@ analyse_temporal_diel <- function(model, dat,
     Sigma = V
   ))
   
-  # Store simulated daily amplitudes, extrema and clock times.
+  # Store simulated daily minima, maxima, times and amplitudes.
   
   amplitude_draws <- matrix(
     NA_real_, n_days, n_draws
@@ -164,6 +157,7 @@ analyse_temporal_diel <- function(model, dat,
   
   draw_index <- seq_len(n_draws)
   
+  # Work through days separately to keep memory use manageable.
   for (day in seq_len(n_days)) {
     
     rows <- seq.int(
@@ -175,7 +169,8 @@ analyse_temporal_diel <- function(model, dat,
       rows, , drop = FALSE
     ] %*% beta_draws
     
-    # Lowest and highest fitted values in each simulated diel curve.
+    # For each simulated curve, locate the lowest and highest clock time.
+    # max.col() works by row, so transpose the daily prediction matrix.
     
     min_i <- max.col(
       -t(daily_predictions),
@@ -187,6 +182,7 @@ analyse_temporal_diel <- function(model, dat,
       ties.method = "first"
     )
     
+    # Read the values at the selected times and store that day's results.
     min_y <- daily_predictions[
       cbind(min_i, draw_index)
     ]
@@ -208,7 +204,7 @@ analyse_temporal_diel <- function(model, dat,
     stop("Non-finite simulated diel amplitudes.")
   }
   
-  # 1.6 Pointwise 95% intervals for the annual trajectory --------------------
+  # Pointwise 95% intervals for diel amplitude on each calendar day.
   
   daily_ci <- t(apply(
     amplitude_draws,
@@ -225,12 +221,12 @@ analyse_temporal_diel <- function(model, dat,
     upper = daily_ci[, 2L]
   )
   
-  # 1.7 Annual extrema and associated physiological values -------------------
+  # The weakest/strongest day is where the fitted diel amplitude is smallest/largest.
   
   weakest_day <- which.min(point_amplitude)
   strongest_day <- which.max(point_amplitude)
   
-  # Reidentify the weakest and strongest day in each simulation.
+  # Re-select these days for every simulated curve; their dates can move.
   
   sim_weakest_day <- max.col(
     -t(amplitude_draws),
@@ -242,7 +238,7 @@ analyse_temporal_diel <- function(model, dat,
     ties.method = "first"
   )
   
-  # Each simulation must use its own selected weakest/strongest day.
+  # Link each simulated extrema day to its corresponding coefficient draw.
   
   weak_index <- cbind(
     sim_weakest_day, draw_index
@@ -252,7 +248,7 @@ analyse_temporal_diel <- function(model, dat,
     sim_strongest_day, draw_index
   )
   
-  # Point estimates
+  # Point estimates from the fitted curve.
   
   estimates <- c(
     
@@ -289,7 +285,7 @@ analyse_temporal_diel <- function(model, dat,
       point_amplitude[weakest_day]
   )
   
-  # Simulation-derived values
+  # Matching estimates from the simulated curves for confidence intervals.
   
   metric_draws <- list(
     
@@ -330,9 +326,8 @@ analyse_temporal_diel <- function(model, dat,
       amplitude_draws[weak_index]
   )
   
-  # 1.8 Circular confidence intervals for dates and clock times --------------
+  # Circular intervals avoid false separation at 31 Dec/1 Jan or midnight.
   
-  # Dates wrap around the end of the year.
   date_interval <- function(draw_days, reference_day) {
     
     offsets <- (
@@ -347,7 +342,6 @@ analyse_temporal_diel <- function(model, dat,
     ((reference_day + ci - 1) %% 365) + 1
   }
   
-  # Clock times wrap around midnight.
   clock_interval <- function(draw_hours, reference_hour) {
     
     offsets <- (
@@ -362,7 +356,7 @@ analyse_temporal_diel <- function(model, dat,
     (reference_hour + ci) %% 24
   }
   
-  # 1.9 Assemble the summary metrics table -----------------------------------
+  # Report point estimates and their 95% simulation intervals in one table.
   
   metrics <- dplyr::bind_rows(
     lapply(names(estimates), function(field) {
@@ -370,6 +364,7 @@ analyse_temporal_diel <- function(model, dat,
       draws <- metric_draws[[field]]
       estimate <- unname(estimates[[field]])
       
+      # Choose a circular interval for dates/times; ordinary quantiles otherwise.
       ci <- if (field %in% c(
         "minimum_day", "maximum_day"
       )) {
@@ -397,7 +392,15 @@ analyse_temporal_diel <- function(model, dat,
     })
   )
   
-  # 1.10 Return results -------------------------------------------------------
+  # A nearly constant annual amplitude has no unique extrema dates.
+  if (diff(range(point_amplitude)) <=
+      100 * .Machine$double.eps * max(1, abs(fitted_surface))) {
+    undefined <- metrics$metric %in% c("minimum_day", "maximum_day") |
+      grepl("^(weakest|strongest)_daily_", metrics$metric)
+    metrics[undefined, c("estimate", "lower_95", "upper_95")] <- NA_real_
+  }
+  
+  # Provide the annual amplitude curve, summary metrics and analysis settings.
   
   list(
     curve = curve,
@@ -412,8 +415,8 @@ analyse_temporal_diel <- function(model, dat,
   )
 }
 
-
-# 2. Observed diel amplitude for supplementary figures -------------------------
+# 2. Descriptive observed diel amplitude ---------------------------------------
+# Pool observed hourly medians across animals and years for supplementary plots.
 
 summarise_observed_diel <- function(
     dat,
@@ -422,13 +425,7 @@ summarise_observed_diel <- function(
     k_hour = 6L
 ) {
   
-  # Calculate pooled observed DOY x hour medians, as in the other
-  # temporal supplementary plots.
-  #
-  # By default, a cyclic GAM is fitted to those 24 hourly medians
-  # before calculating the diel amplitude.
-  #
-  # These are descriptive pooled values, not individual-day ranges.
+  # Validate the requested smoothing method and required input columns.
   
   method <- match.arg(method)
   
@@ -455,7 +452,7 @@ summarise_observed_diel <- function(
     stop("k_hour must be an integer between 4 and min_hours.")
   }
   
-  # 2.1 Pooled observed hourly medians ----------------------------------------
+  # Pool observations by day of year and clock hour across animals and years.
   
   hourly <- dat |>
     dplyr::filter(
@@ -476,10 +473,11 @@ summarise_observed_diel <- function(
       .groups = "drop"
     )
   
-  # 2.2 Calculate amplitude for each DOY -------------------------------------
+  # Require at least min_hours observed hours per day of year.
   
   days <- split(hourly, hourly$doy)
   
+  # The optional smoother is evaluated every 15 minutes.
   hours <- seq(0, 23.75, by = 0.25)
   
   purrr::map_dfr(days, function(day) {
@@ -490,12 +488,11 @@ summarise_observed_diel <- function(
     
     if (method == "raw") {
       
-      # Unsmoothed maximum minus minimum
       amplitude <- diff(range(day$hourly_median))
       
     } else {
       
-      # Smooth observed hourly medians over the 24-h cycle
+      # A small cyclic GAM smooths the 24-hour descriptive profile.
       smooth <- mgcv::gam(
         hourly_median ~ s(hour, bs = "cc", k = k_hour),
         data = as.data.frame(day),
@@ -511,6 +508,7 @@ summarise_observed_diel <- function(
       amplitude <- diff(range(smoothed))
     }
     
+    # Keep the amplitude and its observation count for this calendar day.
     tibble::tibble(
       doy = day$doy[1L],
       observed_amplitude = amplitude,
@@ -520,392 +518,3 @@ summarise_observed_diel <- function(
   }) |>
     dplyr::arrange(doy)
 }
-
-
-# 3. Shared plotting style -----------------------------------------------------
-
-plot_temporal_diel_amplitude <- function(
-    result,
-    y_label,
-    observed = NULL
-) {
-  
-  month_breaks <- as.integer(format(
-    as.Date(sprintf("2001-%02d-15", 1:12)),
-    "%j"
-  ))
-  
-  p <- ggplot2::ggplot(
-    result$curve,
-    ggplot2::aes(x = doy)
-  )
-  
-  # 3.1 Observed points (supplement only) -------------------------------------
-  
-  if (!is.null(observed)) {
-    
-    p <- p + ggplot2::geom_point(
-      data = observed,
-      mapping = ggplot2::aes(
-        x = doy,
-        y = observed_amplitude
-      ),
-      inherit.aes = FALSE,
-      colour = "grey45",
-      alpha = 0.35,
-      size = 0.8
-    )
-  }
-  
-  # 3.2 Model predictions and confidence interval ----------------------------
-  
-  p +
-    ggplot2::geom_ribbon(
-      ggplot2::aes(
-        ymin = lower,
-        ymax = upper
-      ),
-      fill = "grey75",
-      alpha = 0.40
-    ) +
-    ggplot2::geom_line(
-      ggplot2::aes(y = fit),
-      colour = "black",
-      linewidth = 1.15
-    ) +
-    ggplot2::scale_x_continuous(
-      breaks = month_breaks,
-      labels = month.abb,
-      limits = c(1, 365),
-      expand = ggplot2::expansion(
-        mult = c(0.01, 0.01)
-      )
-    ) +
-    ggplot2::scale_y_continuous(
-      expand = ggplot2::expansion(
-        mult = c(0.04, 0.08)
-      )
-    ) +
-    ggplot2::labs(
-      x = "Month",
-      y = y_label
-    ) +
-    ggplot2::theme_classic(base_size = 11) +
-    ggplot2::theme(
-      axis.title = ggplot2::element_text(
-        size = 11.5
-      ),
-      axis.text = ggplot2::element_text(
-        size = 10.2,
-        colour = "black"
-      ),
-      axis.line = ggplot2::element_line(
-        linewidth = 0.48,
-        colour = "black"
-      ),
-      axis.ticks = ggplot2::element_line(
-        linewidth = 0.42,
-        colour = "black"
-      ),
-      panel.grid.major.y = ggplot2::element_line(
-        colour = "grey88",
-        linewidth = 0.32
-      ),
-      panel.grid.major.x = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank()
-    )
-}
-
-
-# 4. Annotate annual minimum and maximum diel amplitude --------
-
-add_temporal_diel_extrema <- function(
-    plot, result, unit, digits = 1,
-    min_offset = c(25, 0.12),
-    max_offset = c(25, -0.12)
-) {
-  
-  curve <- result$curve
-  
-  # 4.1 Identify annual extrema -------------------------------
-  
-  min_i <- which.min(curve$fit)
-  max_i <- which.max(curve$fit)
-  
-  y_span <- diff(range(curve$fit))
-  
-  # 4.2 Convert day of year to English calendar date ----------
-  
-  format_day <- function(doy) {
-    
-    date <- as.Date("2001-01-01") + doy - 1L
-    
-    paste(
-      format(date, "%d"),
-      month.abb[as.integer(format(date, "%m"))]
-    )
-  }
-  
-  # 4.3 Prepare labels and positions --------------------------
-  
-  extrema <- tibble::tibble(
-    type = c("Minimum", "Maximum"),
-    
-    doy = c(
-      curve$doy[min_i],
-      curve$doy[max_i]
-    ),
-    
-    value = c(
-      curve$fit[min_i],
-      curve$fit[max_i]
-    ),
-    
-    dx = c(min_offset[1], max_offset[1]),
-    dy = c(min_offset[2], max_offset[2])
-  ) |>
-    dplyr::mutate(
-      label_x = pmax(15, pmin(350, doy + dx)),
-      label_y = value + dy * y_span,
-      
-      label = paste0(
-        type, "\n",
-        sprintf("%.*f", digits, value), " ", unit, "\n",
-        format_day(doy)
-      )
-    )
-  
-  # 4.4 Add connectors, markers and labels --------------------
-  
-  plot +
-    ggplot2::geom_segment(
-      data = extrema,
-      ggplot2::aes(
-        x = doy, y = value,
-        xend = label_x, yend = label_y
-      ),
-      inherit.aes = FALSE,
-      colour = "grey55",
-      linewidth = 0.35
-    ) +
-    
-    ggplot2::geom_point(
-      data = extrema,
-      ggplot2::aes(x = doy, y = value),
-      inherit.aes = FALSE,
-      shape = 21,
-      fill = "white",
-      colour = "black",
-      stroke = 0.6,
-      size = 2
-    ) +
-    
-    ggplot2::geom_label(
-      data = extrema,
-      ggplot2::aes(
-        x = label_x,
-        y = label_y,
-        label = label
-      ),
-      inherit.aes = FALSE,
-      fill = "white",
-      colour = "black",
-      size = 3,
-      fontface = "plain",
-      lineheight = 1.1,
-      linewidth = 0.0
-    )
-}
-
-# 4. Main manuscript figure: HR + TB ------------------------------------------
-
-assemble_temporal_diel_panels <- function(p_hr, p_tb) {
-  
-  tag_theme <- ggplot2::theme(
-    plot.tag = ggplot2::element_text(
-      face = "bold",
-      size = 14
-    ),
-    plot.tag.position = c(0.02, 0.98)
-  )
-  
-  # 4.1 Combine plots horizontally -------------------------------------------
-  
-  fig_annual_core <- patchwork::wrap_plots(
-    p_hr + ggplot2::labs(tag = "a") + tag_theme,
-    p_tb + ggplot2::labs(tag = "b") + tag_theme,
-    ncol = 2,
-    widths = c(1, 1)
-  )
-  
-  # 4.2 Match the layout of the other manuscript figures ---------------------
-  
-  patchwork::wrap_plots(
-    patchwork::plot_spacer(),
-    fig_annual_core,
-    patchwork::plot_spacer(),
-    ncol = 1,
-    heights = c(0.15, 0.70, 0.15)
-  )
-}
-
-
-# 5. Main manuscript figure: HR + TB --------------------------
-
-make_temporal_diel_figure <- function(hr_result, tb_result) {
-  
-  # 5.1 Heart rate --------------------------------------------
-  
-  hr <- plot_temporal_diel_amplitude(
-    hr_result,
-    "Diel heart-rate amplitude (bpm)"
-  )
-  
-  hr <- add_temporal_diel_extrema(
-    plot = hr,
-    result = hr_result,
-    unit = "bpm",
-    digits = 1,
-    min_offset = c(-5, 0.13),
-    max_offset = c(10, -0.20)
-  )
-  
-  # 5.2 Rumen temperature ------------------------------------
-  
-  tb <- plot_temporal_diel_amplitude(
-    tb_result,
-    "Diel rumen-temperature amplitude (°C)"
-  )
-  
-  tb <- add_temporal_diel_extrema(
-    plot = tb,
-    result = tb_result,
-    unit = "°C",
-    digits = 3,
-    min_offset = c(-60, 0.10),
-    max_offset = c(0, -0.20)
-  )
-  
-  # 5.3 Combine panels ---------------------------------------
-  
-  assemble_temporal_diel_panels(hr, tb)
-}
-
-
-
-# 5. Supplementary figures: separate HR and TB -------------------------------
-
-make_temporal_diel_supplement_plot <- function(
-    result,
-    dat,
-    y_label,
-    min_hours = 18L,
-    method = "smoothed",
-    k_hour = 6L
-) {
-  
-  # 5.1 Calculate descriptive observed amplitudes ----------------------------
-  
-  observed <- summarise_observed_diel(
-    dat,
-    min_hours = min_hours,
-    method = method,
-    k_hour = k_hour
-  )
-  
-  # 5.2 Plot observations with model predictions ------------------------------
-  
-  plot_temporal_diel_amplitude(
-    result,
-    y_label = y_label,
-    observed = observed
-  ) +
-    ggplot2::theme_classic(base_size = 13) +
-    ggplot2::theme(
-      axis.title = ggplot2::element_text(
-        size = 13
-      ),
-      axis.text = ggplot2::element_text(
-        size = 11,
-        colour = "black"
-      ),
-      axis.line = ggplot2::element_line(
-        linewidth = 0.5,
-        colour = "black"
-      ),
-      axis.ticks = ggplot2::element_line(
-        linewidth = 0.4,
-        colour = "black"
-      ),
-      panel.grid.major.y = ggplot2::element_line(
-        colour = "grey88",
-        linewidth = 0.3
-      ),
-      panel.grid.major.x = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank()
-    )
-}
-
-
-# 6. Export clean manuscript figure -----------------------------------------
-
-save_temporal_diel_figure <- function(
-    plot,
-    folder = "outputs/temporal_figures"
-) {
-  
-  dir.create(
-    folder,
-    recursive = TRUE,
-    showWarnings = FALSE
-  )
-  
-  pdf_file <- file.path(
-    folder,
-    "diel_amplitude_annual_HR_TB.pdf"
-  )
-  
-  tiff_file <- file.path(
-    folder,
-    "diel_amplitude_annual_HR_TB.tiff"
-  )
-  
-  # 6.1 Vector PDF -----------------------------------------------------------
-  
-  ggplot2::ggsave(
-    filename = pdf_file,
-    plot = plot,
-    width = 297,
-    height = 210,
-    units = "mm",
-    device = "pdf",
-    useDingbats = FALSE,
-    bg = "white"
-  )
-  
-  # 6.2 High-resolution TIFF -------------------------------------------------
-  
-  if (requireNamespace("ragg", quietly = TRUE)) {
-    
-    ggplot2::ggsave(
-      filename = tiff_file,
-      plot = plot,
-      device = ragg::agg_tiff,
-      width = 297,
-      height = 210,
-      units = "mm",
-      dpi = 600,
-      compression = "lzw",
-      bg = "white"
-    )
-    
-    return(c(pdf_file, tiff_file))
-  }
-  
-  message(
-    "'ragg' is not installed; only the PDF was exported."
-  )
-  
-  pdf_file
-}
-

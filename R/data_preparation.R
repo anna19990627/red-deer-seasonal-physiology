@@ -32,6 +32,15 @@ prepare_model_input <- function(raw_data, data_with_coverage) {
   if (nrow(raw_data) != nrow(data_with_coverage)) {
     stop("The inventory data must contain the original rows in their original order.")
   }
+  # Coverage is attached without changing the row inventory. A matching row
+  # count alone would not detect a reordered join and misattached timestamps.
+  input_keys <- function(d) data.frame(
+    population = as.character(d$population), ID = as.character(d$ID),
+    date = as.Date(d$date), Hour = suppressWarnings(as.numeric(as.character(d$Hour)))
+  )
+  if (!identical(input_keys(raw_data), input_keys(data_with_coverage))) {
+    stop("Coverage rows are not aligned with the original record keys/order.")
+  }
 
   x <- tibble::as_tibble(data_with_coverage)
   x$datetime <- as.POSIXct(raw_data$datetime, tz = "UTC")
@@ -106,8 +115,6 @@ make_model_data <- function(model_input, response,
 
   n_count <- d[[RESPONSE_N_COLUMNS[[response]]]]
   d$n_measurements <- ifelse(is.finite(n_count) & n_count > 0, n_count, 1)
-  # Matches the weights used in the old HR/TB scripts. Re-evaluate during
-  # modelling sensitivity analyses; these are not inverse-variance weights.
   d$w <- sqrt(d$n_measurements)
 
   # Preserve fixed reference levels for ordered-factor deviation smooths.
@@ -126,9 +133,14 @@ make_model_data <- function(model_input, response,
 
   # The AR(1) start vector MUST be recomputed after filtering and sorting.
   # Note: the AR1 rho used by bam is observation-index based, not elapsed-time
-  # based. Compare residual ACF for different time-gap bins during validation.
+  # based. 
   # SEASONAL: one median per animal-day
   if (analysis == "seasonal") {
+    metadata <- dplyr::distinct(d, population, ID, date, sex, winter_feeding) |>
+      dplyr::count(population, ID, date, name = "n_metadata")
+    if (any(metadata$n_metadata != 1L)) {
+      stop("Conflicting sex/feeding metadata within an animal-day; review privately before aggregation.")
+    }
 
     d <- d %>%
       group_by(
@@ -189,6 +201,7 @@ summarise_model_samples <- function(model_input) {
   purrr::map_dfr(names(RESPONSE_COLUMNS), function(response) {
     purrr::map_dfr(seq_len(nrow(analyses)), function(i) {
       analysis <- analyses$analysis[[i]]
+      if (analysis == "temporal" && response == "activity") return(NULL)
       season <- analyses$season[[i]]
       dat <- make_model_data(model_input, response, analysis,
                              if (is.na(season)) NULL else season)

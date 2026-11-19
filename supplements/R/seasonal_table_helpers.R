@@ -1,19 +1,31 @@
 # =============================================================================
 # SUPPLEMENT FORMATTING | SEASONAL RESULTS
 # =============================================================================
-# Source from supplement.qmd in addition to report_helpers.R.
-# Statistical calculations belong to R/seasonal_results.R, not here.
+
+show_seasonal_support <- function(support) {
+  table <- support |>
+    dplyr::transmute(
+      Population = population_display_name(population),
+      Feeding = dplyr::recode(winter_feeding, no = "Unfed", yes = "Fed"),
+      Sex = dplyr::recode(sex, f = "Female", m = "Male"),
+      Animals = report_number(n_animals),
+      `Animal-days` = report_number(n_animal_days),
+      Support = ifelse(n_animal_days == 0L, "Unobserved combination", "Observed")
+    )
+  report_table(table, align = c("l", "l", "l", "r", "r", "l"))
+}
 
 show_seasonal_metrics <- function(intervals,
-                                  focal = c("feeding_all", "feeding_raetikon", "feeding", "sex", "population"),
-                                  kind = c("contrast", "trajectory"),
+                                  focal = c("feeding_all", "feeding_raetikon", "feeding", "sex_all", "sex", "population"),
+                                  kind = c("contrast", "trajectory", "both"),
                                   response = c("HR", "TB", "activity")) {
   focal <- match.arg(focal)
   kind <- match.arg(kind)
   response <- match.arg(response)
   
   x <- intervals |>
-    dplyr::filter(.data$focal == .env$focal, .data$kind == .env$kind)
+    dplyr::filter(.data$focal == .env$focal,
+                  .env$kind == "both" | .data$kind == .env$kind)
   if (!nrow(x)) stop("No seasonal metrics match focal=", focal, ", kind=", kind)
   
   units <- c(HR = "bpm", TB = "°C", activity = "%")
@@ -32,23 +44,19 @@ show_seasonal_metrics <- function(intervals,
     max_contrast_doy = "Date of largest daily contrast"
   )
   
-  format_day <- function(x) {
-    if (!is.finite(x)) return("—")
-    d <- as.Date("2001-01-01") + ((round(x) - 1L) %% 365L)
-    paste(format(d, "%d"), month.abb[as.integer(format(d, "%m"))])
-  }
-  
-  format_interval <- function(estimate, low, high, field) {
+  # Use the same calendar formatter as the temporal supplementary tables.
+  # The date uncertainty is circular and has already been calculated upstream.
+
+  format_interval <- function(estimate, low, high, field, metric_kind) {
+    if (!is.finite(estimate)) return("—")
     if (grepl("_doy$", field)) {
-      paste0(format_day(estimate), " (", format_day(low), "–",
-             format_day(high), ")")
+      report_labelled_interval(estimate, low, high, report_day)
     } else {
       digits <- if (response == "TB") 3L else 1L
-      paste0(
-        sprintf(paste0("%.", digits, "f"), estimate), " (",
-        sprintf(paste0("%.", digits, "f"), low), "–",
-        sprintf(paste0("%.", digits, "f"), high), ") ", unit
-      )
+      metric_unit <- if (response == "activity" && metric_kind == "contrast") {
+        "percentage points"
+      } else unit
+      paste(report_interval(estimate, low, high, digits), metric_unit)
     }
   }
   
@@ -56,12 +64,13 @@ show_seasonal_metrics <- function(intervals,
     dplyr::mutate(
       `Comparison` = group,
       Metric = unname(metric_names[metric]),
-      `Estimate (95% interval)` = mapply(
-        format_interval, estimate, lower_95, upper_95, metric,
+      `Estimate (95% CI)` = mapply(
+        format_interval, estimate, lower_95, upper_95, metric, kind,
         USE.NAMES = FALSE
-      )
+      ),
+      `Valid draws` = paste0(n_valid, "/", n_draws)
     ) |>
-    dplyr::select(`Comparison`, Metric, `Estimate (95% interval)`)
+    dplyr::select(`Comparison`, Metric, `Estimate (95% CI)`, `Valid draws`)
   
-  knitr::kable(x, align = c("l", "l", "r"))
+  report_table(x, align = c("l", "l", "r", "r"))
 }

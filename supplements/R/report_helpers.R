@@ -1,129 +1,98 @@
 # =============================================================================
 # SUPPLEMENTARY REPORT | TABLE AND FIGURE HELPERS
 # =============================================================================
-# Called only from supplements/supplement.qmd.
-# These functions format saved results; they do not fit or modify models.
-# All inputs are explicit arguments, rather than hidden global objects.
 
 # 1. Read the completed pipeline ----------------------------------------------
 
-read_selection_report <- function(target_name, store) {
-  x <- targets::tar_read_raw(target_name, store = store)
-  x[c("selection", "comparisons", "best_model_name")]
+REPORT_TARGETS <- list(
+  overview = "data_summaries",
+  support = "sample_support",
+  selection = c(hr = "temporal_hr_selection", tb = "temporal_tb_selection"),
+  models = c(hr = "temporal_hr_final", tb = "temporal_tb_final"),
+  validation = c(hr = "temporal_hr_validation", tb = "temporal_tb_validation"),
+  intervals = c(hr = "temporal_hr_intervals", tb = "temporal_tb_intervals"),
+  observed_plots = c(hr = "temporal_hr_obs_plot", tb = "temporal_tb_obs_plot"),
+  diel = c(hr = "temporal_hr_diel", tb = "temporal_tb_diel"),
+  diel_observed_plots = c(
+    hr = "temporal_hr_diel_observed_plot", tb = "temporal_tb_diel_observed_plot"
+  ),
+  seasonal_selection = c(
+    hr = "seasonal_hr_selection", tb = "seasonal_tb_selection",
+    activity = "seasonal_activity_selection"
+  ),
+  seasonal_models = c(
+    hr = "seasonal_hr_final", tb = "seasonal_tb_final", activity = "seasonal_activity_final"
+  ),
+  seasonal_validation = c(
+    hr = "seasonal_hr_validation", tb = "seasonal_tb_validation",
+    activity = "seasonal_activity_validation"
+  ),
+  seasonal_intervals = c(
+    hr = "seasonal_hr_intervals", tb = "seasonal_tb_intervals",
+    activity = "seasonal_activity_intervals"
+  ),
+  seasonal_sex_supplement = c(
+    hr = "seasonal_hr_sex_supp_plot", tb = "seasonal_tb_sex_supp_plot",
+    activity = "seasonal_activity_sex_supp_plot"
+  ),
+  seasonal_feeding_supplement = c(
+    hr = "seasonal_hr_feeding_supp_plot", tb = "seasonal_tb_feeding_supp_plot",
+    activity = "seasonal_activity_feeding_supp_plot"
+  ),
+  hfi_selection = c(
+    hr_summer = "hfi_hr_summer_selection",
+    hr_winter = "hfi_hr_winter_selection",
+    tb_summer = "hfi_tb_summer_selection",
+    tb_winter = "hfi_tb_winter_selection",
+    activity_summer = "hfi_activity_summer_selection",
+    activity_winter = "hfi_activity_winter_selection"
+  ),
+  hfi_models = c(
+    hr_summer = "hfi_hr_summer_final",
+    hr_winter = "hfi_hr_winter_final",
+    tb_summer = "hfi_tb_summer_final",
+    tb_winter = "hfi_tb_winter_final",
+    activity_summer = "hfi_activity_summer_final",
+    activity_winter = "hfi_activity_winter_final"
+  ),
+  hfi_validation = c(
+    hr_summer = "hfi_hr_summer_validation",
+    hr_winter = "hfi_hr_winter_validation",
+    tb_summer = "hfi_tb_summer_validation",
+    tb_winter = "hfi_tb_winter_validation",
+    activity_summer = "hfi_activity_summer_validation",
+    activity_winter = "hfi_activity_winter_validation"
+  ),
+  hfi_metrics = c(
+    hr_summer = "hfi_hr_summer_metrics",
+    hr_winter = "hfi_hr_winter_metrics",
+    tb_summer = "hfi_tb_summer_metrics",
+    tb_winter = "hfi_tb_winter_metrics",
+    activity_summer = "hfi_activity_summer_metrics",
+    activity_winter = "hfi_activity_winter_metrics"
+  ),
+  hfi_combined_main_figure = "hfi_combined_main_figure",
+  hfi_combined_supplement_figure = "hfi_combined_supplement_figure",
+  hfi_pooled_association = "hfi_feeding_pooled_association"
+)
+
+load_report_data <- function(store = "../_targets", reader = targets::tar_read_raw) {
+  read_group <- function(target_names) {
+    if (length(target_names) == 1L && is.null(names(target_names))) {
+      return(reader(target_names, store = store))
+    }
+    lapply(target_names, function(name) reader(name, store = store))
+  }
+  report <- lapply(REPORT_TARGETS, read_group)
+  report$overview <- report$overview$population_overview
+  for (group in c("selection", "seasonal_selection", "hfi_selection")) {
+    report[[group]] <- lapply(report[[group]], function(x) {
+      x[c("selection", "comparisons", "best_model_name")]
+    })
+  }
+  report
 }
 
-load_report_data <- function(store = "../_targets") {
-  list(
-    overview = targets::tar_read(data_summaries, store = store)$population_overview,
-    support = targets::tar_read(sample_support, store = store),
-
-    selection = list(
-      activity = read_selection_report("temporal_activity_selection", store),
-      hr = read_selection_report("temporal_hr_selection", store),
-      tb = read_selection_report("temporal_tb_selection", store)
-    ),
-
-    models = list(
-      activity = targets::tar_read(temporal_activity_final, store = store),
-      hr = targets::tar_read(temporal_hr_final, store = store),
-      tb = targets::tar_read(temporal_tb_final, store = store)
-    ),
-
-    validation = list(
-      activity = targets::tar_read(temporal_activity_validation, store = store),
-      hr = targets::tar_read(temporal_hr_validation, store = store),
-      tb = targets::tar_read(temporal_tb_validation, store = store)
-    ),
-
-    intervals = list(
-      hr = targets::tar_read(temporal_hr_intervals, store = store),
-      tb = targets::tar_read(temporal_tb_intervals, store = store)
-    ),
-
-    observed_plots = list(
-      hr = targets::tar_read(temporal_hr_obs_plot, store = store),
-      tb = targets::tar_read(temporal_tb_obs_plot, store = store)
-    ),
-    
-    diel = list(
-      hr = targets::tar_read(temporal_hr_diel, store = store),
-      tb = targets::tar_read(temporal_tb_diel, store = store)
-    ),
-    
-    diel_observed_plots = list(
-      hr = targets::tar_read(
-        temporal_hr_diel_observed_plot,
-        store = store
-      ),
-      tb = targets::tar_read(
-        temporal_tb_diel_observed_plot,
-        store = store
-      )
-    ),
-    
-    # Seasonal model objects ---------------------------------------
-    
-    seasonal_models = list(
-      hr = targets::tar_read(
-        seasonal_hr_final, store = store
-      ),
-      tb = targets::tar_read(
-        seasonal_tb_final, store = store
-      ),
-      activity = targets::tar_read(
-        seasonal_activity_final, store = store
-      )
-    ),
-    
-    # Seasonal model validation ------------------------------------
-    
-    seasonal_validation = list(
-      hr = targets::tar_read(
-        seasonal_hr_validation, store = store
-      ),
-      tb = targets::tar_read(
-        seasonal_tb_validation, store = store
-      ),
-      activity = targets::tar_read(
-        seasonal_activity_validation, store = store
-      )
-    ),
-    
-    seasonal_sex_supplement = list(
-      hr = targets::tar_read(
-        seasonal_hr_sex_supp_plot,
-        store = store
-      ),
-      
-      tb = targets::tar_read(
-        seasonal_tb_sex_supp_plot,
-        store = store
-      ),
-      
-      activity = targets::tar_read(
-        seasonal_activity_sex_supp_plot,
-        store = store
-      )
-    ),
-    
-    seasonal_feeding_supplement = list(
-      hr = targets::tar_read(
-        seasonal_hr_feeding_supp_plot,
-        store = store
-      ),
-      
-      tb = targets::tar_read(
-        seasonal_tb_feeding_supp_plot,
-        store = store
-      ),
-      
-      activity = targets::tar_read(
-        seasonal_activity_feeding_supp_plot,
-        store = store
-      )
-    )
-  )
-}
 
 # 2. Shared display utilities -------------------------------------------------
 
@@ -146,32 +115,12 @@ report_day <- function(x) {
   value
 }
 
-readable_temporal_term <- function(x) {
-  labels <- c(
-    "(Intercept)" = "Intercept",
-    "s(doy)" = "Annual rhythm",
-    "s(Hour)" = "Diel rhythm",
-    "ti(Hour,doy)" = "Seasonal modulation of the diel rhythm",
-    "s(population)" = "Population (random intercept)",
-    "s(ID)" = "Individual identity (random intercept)"
-  )
-  result <- unname(labels[x])
-  missing <- is.na(result)
-  result[missing] <- x[missing]
-  result
-}
+readable_temporal_term <- function(x) readable_model_term(x)
 
 # 3. Study populations and sample support -------------------------------------
 
 create_overview_table <- function(complete_data) {
-  population_labels <- c(
-    allentsteig = "Allentsteig",
-    black_forest = "Black Forest",
-    czechia = "Šumava",
-    kaprun = "Kaprun",
-    raetikon = "Rätikon",
-    switzerland = "St. Gallen"
-  )
+  population_labels <- POPULATION_DISPLAY_NAMES
 
   table <- complete_data |>
     dplyr::arrange(match(population, names(population_labels))) |>
@@ -201,7 +150,7 @@ create_overview_table <- function(complete_data) {
       )
     )
 
-  knitr::kable(table, align = c("l", "c", "r", "r", "r", "c", "r"))
+  report_table(table, align = c("l", "c", "r", "r", "r", "c", "r"))
 }
 
 show_support <- function(support, analysis_name) {
@@ -211,7 +160,7 @@ show_support <- function(support, analysis_name) {
   x <- support |>
     dplyr::filter(analysis == analysis_name) |>
     dplyr::filter(
-      analysis_name == "seasonal" | response != "activity"
+      analysis_name != "temporal" | response != "activity"
     ) |>
     
     # 2. Format table columns ----------------------------------
@@ -219,7 +168,7 @@ show_support <- function(support, analysis_name) {
   dplyr::mutate(
     Variable = dplyr::recode(
       response,
-      HR = "Heart rate",
+      HR = "Stationary heart rate",
       TB = "Rumen temperature",
       activity = "Activity"
     ),
@@ -252,7 +201,7 @@ show_support <- function(support, analysis_name) {
   
   # 4. Display table -------------------------------------------
   
-  knitr::kable(
+  report_table(
     x,
     align = c(rep("l", ncol(x) - 2), "r", "r")
   )
@@ -261,6 +210,11 @@ show_support <- function(support, analysis_name) {
 # 4. Candidate-model selection ------------------------------------------------
 
 show_temporal_selection <- function(result) {
+  reduction_column <- if ("reduction_vs_RE_only" %in% names(result$selection)) {
+    "reduction_vs_RE_only"
+  } else {
+    "reduction_vs_M0"
+  }
   x <- result$selection |>
     dplyr::arrange(AIC) |>
     dplyr::transmute(
@@ -272,10 +226,10 @@ show_temporal_selection <- function(result) {
       `ΔAIC` = report_number(delta_AIC, 1),
       `Akaike weight` = report_number(Akaike_weight, 3),
       `Residual deviance` = report_number(residual_deviance, 1),
-      `Reduction vs M0 (%)` = report_number(reduction_vs_RE_only, 2)
+      `Reduction vs M0 (%)` = report_number(.data[[reduction_column]], 2)
     )
 
-  knitr::kable(x, align = c("l", "l", rep("r", 7)))
+  report_table(x, align = c("l", "l", rep("r", 7)))
 }
 
 show_temporal_comparisons <- function(result) {
@@ -287,58 +241,57 @@ show_temporal_comparisons <- function(result) {
       `Approximate p-value` = report_p_value(p_value)
     )
 
-  knitr::kable(x, align = c("l", "r", "r", "r"))
+  report_table(x, align = c("l", "r", "r", "r"))
 }
 
 # 5. Final-model summaries ----------------------------------------------------
 
-# This helper prints two component tables. Keep the shared table caption in
-# ordinary Markdown above the calling chunk; use results: asis in that chunk.
-show_model_summary <- function(model, name) {
+show_model_summary <- function(model, name, show_fit = TRUE) {
   s <- summary(model)
   digits <- if (name == "Rumen temperature") 4L else 3L
 
   cat("\n**Parametric coefficients**\n\n")
   p <- s$p.table
   parametric <- tibble::tibble(
-    Term = readable_temporal_term(rownames(p)),
+    Term = readable_model_term(rownames(p), model),
     Estimate = report_number(p[, 1], digits),
     `Std. error` = report_number(p[, 2], digits),
     `t-value` = report_number(p[, 3], 2),
     `p-value` = report_p_value(p[, 4])
   )
-  cat(knitr::kable(parametric, format = "pipe", row.names = FALSE,
+  cat(report_table(parametric, format = "pipe", row.names = FALSE,
                    align = c("l", "r", "r", "r", "r")), sep = "\n")
 
   cat("\n\n**Smooth terms**\n\n")
   sm <- s$s.table
   smooth <- tibble::tibble(
-    Term = readable_temporal_term(rownames(sm)),
+    Term = readable_model_term(rownames(sm), model),
     edf = report_number(sm[, 1], 2),
     `Ref. df` = report_number(sm[, 2], 2),
     `Test statistic` = report_number(sm[, 3], 2),
     `Approximate p-value` = report_p_value(sm[, 4])
   )
-  cat(knitr::kable(smooth, format = "pipe", row.names = FALSE,
+  cat(report_table(smooth, format = "pipe", row.names = FALSE,
                    align = c("l", "r", "r", "r", "r")), sep = "\n")
 
-  cat(sprintf(
-    "\n\n**Model fit:** Adjusted R² = %.3f; deviance explained = %.1f%%; n = %s.\n\n",
-    s$r.sq, 100 * s$dev.expl, report_number(stats::nobs(model))
-  ))
+  if (show_fit) {
+    cat(sprintf(
+      "\n\n**Model fit:** Adjusted R² = %.3f; deviance explained = %.1f%%; n = %s.\n\n",
+      s$r.sq,
+      100 * s$dev.expl,
+      report_number(stats::nobs(model))
+    ))
+  }
 }
 
 # 6. Validation tables and residual plots -------------------------------------
-
-# The numerical diagnostics come directly from the matching targets object.
-# No duplicated CSV paths and no hidden response-specific global variables.
 
 # Model validation: temporal and seasonal analyses ---------------
 
 show_validation <- function(
     validation,
     response = c("hr", "tb", "activity"),
-    analysis = c("temporal", "seasonal")
+    analysis = c("temporal", "seasonal", "hfi"), as_data = FALSE
 ) {
   
   response <- match.arg(response)
@@ -359,8 +312,10 @@ show_validation <- function(
   
   smooth_terms <- if (analysis == "temporal") {
     c("s(doy)", "s(Hour)", "ti(Hour,doy)")
-  } else {
+  } else if (analysis == "seasonal") {
     grep("^s\\(doy\\)", rownames(basis), value = TRUE)
+  } else {
+    grep("^(s|ti)\\((Hour|season_day)", rownames(basis), value = TRUE)
   }
   
   k_values <- basis[
@@ -423,6 +378,7 @@ show_validation <- function(
   table <- tibble::tibble(
     Diagnostic = c(
       "Observations",
+      "Convergence flag",
       "Adjusted R²",
       "Deviance explained",
       paste0("Minimum ", analysis, " k-index"),
@@ -436,6 +392,7 @@ show_validation <- function(
     
     Result = c(
       report_number(fit$n[1]),
+      if (is.null(fit$converged) || is.na(fit$converged[1])) "Not supplied" else as.character(fit$converged[1]),
       sprintf("%.3f", fit$adjusted_R2[1]),
       sprintf("%.1f%%", 100 * fit$deviance_explained[1]),
       k_text,
@@ -472,14 +429,29 @@ show_validation <- function(
     )
   }
   
+  if (as_data) return(table)
+
   # 7. Display table ------------------------------------------
   
-  knitr::kable(
+  report_table(
     table,
     align = c("l", "r")
   )
 }
 
+
+show_full_validation <- function(validation, response, analysis = "temporal", model = NULL) {
+  cat(as.character(show_validation(validation, response, analysis)), sep = "\n")
+  cat("\n\n**Basis-dimension checks** (— denotes unavailable/not applicable)\n\n")
+  basis <- tibble::rownames_to_column(as.data.frame(validation$basis), "Term")
+  basis$Term <- readable_model_term(basis$Term, model)
+  cat(report_table(basis, format = "pipe", digits = 3), sep = "\n")
+  cat("\n\n**Concurvity** (full model checks, including penalised terms)\n\n")
+  concurvity <- tibble::rownames_to_column(as.data.frame(t(validation$concurvity)), "Term")
+  concurvity$Term <- readable_model_term(concurvity$Term, model)
+  cat(report_table(concurvity, format = "pipe", digits = 3), sep = "\n")
+  cat("\n\n")
+}
 
 plot_temporal_qq <- function(model, title) {
   r <- model$std.rsd
@@ -498,8 +470,6 @@ plot_model_qq <- function(model, title) {
 
 # 7. Annual metric tables with model-based 95% intervals -----------------------
 
-# Metric definitions and interval calculations remain in the analytical R/ files.
-# This helper only selects, labels and formats their stored results.
 show_temporal_metrics <- function(ci, response = c("HR", "TB")) {
   response <- match.arg(response)
 
@@ -551,22 +521,14 @@ show_temporal_metrics <- function(ci, response = c("HR", "TB")) {
   result <- purrr::pmap_dfr(specs, function(field, Metric, unit, start, end) {
     x <- get_metric(field)
     digits <- if (unit == "°C") 3L else 1L
-    estimate_text <- if (all(is.finite(c(x$estimate, x$lower_95, x$upper_95)))) {
-      sprintf(
-        "%.*f (%.*f–%.*f) %s", digits, x$estimate,
-        digits, x$lower_95, digits, x$upper_95, unit
-      )
-    } else {
-      "Not estimable"
-    }
+    estimate_text <- if (is.finite(x$estimate)) {
+      paste(report_interval(x$estimate, x$lower_95, x$upper_95, digits), unit)
+    } else "—"
 
-    date_text <- ""
+    date_text <- "—"
     if (!is.na(start) && is.na(end)) {
       d <- get_metric(start)
-      date_text <- paste0(
-        report_day(d$estimate), " (", report_day(d$lower_95),
-        "–", report_day(d$upper_95), ")"
-      )
+      date_text <- report_labelled_interval(d$estimate, d$lower_95, d$upper_95, report_day)
     }
     if (!is.na(start) && !is.na(end)) {
       d1 <- get_metric(start)
@@ -581,7 +543,7 @@ show_temporal_metrics <- function(ci, response = c("HR", "TB")) {
     )
   })
 
-  knitr::kable(result, align = c("l", "r", "l"))
+  report_table(result, align = c("l", "r", "l"))
 }
 
 
@@ -599,23 +561,7 @@ show_temporal_diel_metrics <- function(
   digits <- if (response == "HR") 1L else 3L
   unit <- if (response == "HR") "bpm" else "°C"
   
-  report_clock <- function(hours) {
-    
-    minutes <- as.integer(
-      round((hours %% 24) * 60)
-    ) %% 1440L
-    
-    text <- sprintf(
-      "%02d:%02d",
-      minutes %/% 60L,
-      minutes %% 60L
-    )
-    
-    text[!is.finite(hours)] <- "—"
-    
-    text
-  }
-  
+
   # 2. Find a specific metric -------------------------------
   
   get_metric <- function(key) {
@@ -635,15 +581,8 @@ show_temporal_diel_metrics <- function(
   # 3. Format values and confidence intervals ----------------
   
   format_measurement <- function(x) {
-    
-    fmt <- paste0("%.", digits, "f")
-    
-    paste0(
-      sprintf(fmt, x$estimate), " (",
-      sprintf(fmt, x$lower_95), "–",
-      sprintf(fmt, x$upper_95), ") ",
-      unit
-    )
+    if (!is.finite(x$estimate)) return("—")
+    paste(report_interval(x$estimate, x$lower_95, x$upper_95, digits), unit)
   }
   
   format_date <- function(key) {
@@ -652,11 +591,7 @@ show_temporal_diel_metrics <- function(
     
     x <- get_metric(key)
     
-    paste0(
-      report_day(x$estimate), " (",
-      report_day(x$lower_95), "–",
-      report_day(x$upper_95), ")"
-    )
+    report_labelled_interval(x$estimate, x$lower_95, x$upper_95, report_day)
   }
   
   format_time <- function(key) {
@@ -665,11 +600,7 @@ show_temporal_diel_metrics <- function(
     
     x <- get_metric(key)
     
-    paste0(
-      report_clock(x$estimate), " (",
-      report_clock(x$lower_95), "–",
-      report_clock(x$upper_95), ")"
-    )
+    report_labelled_interval(x$estimate, x$lower_95, x$upper_95, report_clock)
   }
   
   # 4. Define the table rows ----------------------------------
@@ -742,9 +673,8 @@ show_temporal_diel_metrics <- function(
     }
   )
   
-  knitr::kable(
+  report_table(
     table,
     align = c("l", "r", "l", "l")
   )
 }
-

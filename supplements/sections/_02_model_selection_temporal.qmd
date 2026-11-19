@@ -8,55 +8,60 @@ Model comparisons use the same observations and weights within each response, no
 
 #### Candidate-model ranking
 
-**Table S7. Model selection for temporal variation in stationary heart rate ($f_{\mathrm{H}}$).**
 Models were fitted using maximum likelihood without AR(1).
 ΔAIC is relative to the lowest-AIC candidate; Akaike weights summarise relative support within this candidate set.
 Residual-deviance reduction is expressed relative to the random-effects-only model (M0).
 
 ```{r}
-#| label: hr-temporal-selection
+#| label: tbl-compute-hr-temporal-selection
+#| results: asis
+#| tbl-cap: 'Model selection for temporal variation in stationary heart rate ($f_{\mathrm{H}}$).'
 
 show_temporal_selection(report$selection$hr)
 ```
 
 #### Targeted comparisons
 
-**Table S8. Targeted nested-model comparisons for temporal variation in stationary heart rate ($f_{\mathrm{H}}$).**
 Comparisons evaluate adding annual variation, diel variation and the annual-by-diel interaction.
 The reported deviance-test p-values are approximate, as calculated by the analysis function.
 Deviance reductions can depend on the order in which terms are introduced.
 
 ```{r}
-#| label: hr-temporal-comparisons
+#| label: tbl-compute-hr-temporal-comparisons
+#| results: asis
+#| tbl-cap: 'Targeted nested-model comparisons for temporal variation in stationary heart rate ($f_{\mathrm{H}}$).'
 
 show_temporal_comparisons(report$selection$hr)
 ```
+
 
 ### Rumen temperature
 
 #### Candidate-model ranking
 
-**Table S9. Model selection for temporal variation in rumen temperature ($T_{\mathrm{b}}$).**
 Models were fitted using maximum likelihood without AR(1).
 ΔAIC is relative to the lowest-AIC candidate; Akaike weights summarise relative support within this candidate set.
 Residual-deviance reduction is expressed relative to the random-effects-only model (M0).
 
 ```{r}
-#| label: tb-temporal-selection
+#| label: tbl-compute-tb-temporal-selection
+#| results: asis
+#| tbl-cap: 'Model selection for temporal variation in rumen temperature ($T_{\mathrm{b}}$).'
 
 show_temporal_selection(report$selection$tb)
 ```
 
+
 #### Targeted comparisons
 
-**Table S10. Targeted nested-model comparisons for temporal variation in rumen temperature ($T_{\mathrm{b}}$).**
 Comparisons evaluate adding annual variation, diel variation and the annual-by-diel interaction.
 The reported deviance-test p-values are approximate, as calculated by the analysis function.
 Deviance reductions can depend on the order in which terms are introduced.
 
 ```{r}
-#| label: tb-temporal-comparisons
+#| label: tbl-compute-tb-temporal-comparisons
+#| results: asis
+#| tbl-cap: 'Targeted nested-model comparisons for temporal variation in rumen temperature ($T_{\mathrm{b}}$).'
 
 show_temporal_comparisons(report$selection$tb)
 ```
-

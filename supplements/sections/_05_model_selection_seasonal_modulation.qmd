@@ -1,61 +1,72 @@
-## Environmental modulation Candidate models
+## Seasonal candidate models
+
+Within each response, the unchanged M0–M7 candidates are compared by AIC using maximum likelihood without AR(1), with initial basis dimensions of k = 6. The lowest-AIC structure determines the final response-specific fit. Candidate comparisons use identical response-specific observations and weights; they are not comparisons across responses.
+
+Candidates range from the baseline annual rhythm and individual random intercept to feeding-, sex- and population-associated mean and annual-shape terms. Ordered-factor by-smooths express deviations from the reference groups. Targeted deviance-test p-values are approximate.
 
 ### Stationary heart rate
 
-#### Candidate-model ranking
-
-**Table sx. Model selection **
+AIC, ΔAIC and Akaike weights describe support within the candidate set; residual-deviance reduction is relative to M0.
 
 ```{r}
-selection <- targets::tar_read(
-  seasonal_hr_selection,
-  store = "../_targets"
-)
+#| label: tbl-compute-hr-seasonal-selection
+#| results: asis
+#| tbl-cap: 'Seasonal candidate-model ranking for stationary heart rate.'
 
-knitr::kable(selection$selection, digits = 2)
+show_temporal_selection(report$seasonal_selection$hr)
 ```
 
-#### Targeted comparisons
 
-**Table Sx. Targeted nested-model comparisons **
+Tests evaluate the specified nested additions; deviance reductions depend on the comparison and do not establish causal effects.
 
+```{r}
+#| label: tbl-compute-hr-seasonal-comparisons
+#| results: asis
+#| tbl-cap: 'Targeted comparisons for seasonal stationary heart rate.'
 
+show_temporal_comparisons(report$seasonal_selection$hr)
+```
 
 ### Rumen temperature
 
-#### Candidate-model ranking
-
-**Table Sx. Model selection**
+AIC, ΔAIC and Akaike weights describe support within the candidate set; residual-deviance reduction is relative to M0.
 
 ```{r}
-selection <- targets::tar_read(
-  seasonal_tb_selection,
-  store = "../_targets"
-)
+#| label: tbl-compute-tb-seasonal-selection
+#| results: asis
+#| tbl-cap: 'Seasonal candidate-model ranking for rumen temperature.'
 
-knitr::kable(selection$selection, digits = 2)
+show_temporal_selection(report$seasonal_selection$tb)
 ```
 
-#### Targeted comparisons
+Tests evaluate the specified nested additions; deviance reductions depend on the comparison and do not establish causal effects.
 
-**Table S1x. Targeted nested-model comparisons.**
+```{r}
+#| label: tbl-compute-tb-seasonal-comparisons
+#| results: asis
+#| tbl-cap: 'Targeted comparisons for seasonal rumen temperature.'
 
+show_temporal_comparisons(report$seasonal_selection$tb)
+```
 
 ### Activity
 
-#### Candidate-model ranking
-
-**Table Sx. Model selection**
+AIC, ΔAIC and Akaike weights describe support within the candidate set; residual-deviance reduction is relative to M0.
 
 ```{r}
-selection <- targets::tar_read(
-  seasonal_activity_selection,
-  store = "../_targets"
-)
+#| label: tbl-compute-activity-seasonal-selection
+#| results: asis
+#| tbl-cap: 'Seasonal candidate-model ranking for activity.'
 
-knitr::kable(selection$selection, digits = 2)
+show_temporal_selection(report$seasonal_selection$activity)
 ```
 
-### Targeted comparisons
+Tests evaluate the specified nested additions; deviance reductions depend on the comparison and do not establish causal effects.
 
-**Table S1x. Targeted nested-model comparisons.**
+```{r}
+#| label: tbl-compute-activity-seasonal-comparisons
+#| results: asis
+#| tbl-cap: 'Targeted comparisons for seasonal activity.'
+
+show_temporal_comparisons(report$seasonal_selection$activity)
+```

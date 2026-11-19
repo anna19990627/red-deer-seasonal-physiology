@@ -1,44 +1,38 @@
 # =============================================================================
 # 02 | TEMPORAL BASELINE
 # =============================================================================
-# Implemented: model selection, final fitting and validation for all responses.
+# Scope: temporal model selection, final fitting and validation for HR and TB.
 # Implemented: annual metrics, simulations and figures for HR and TB.
-# Activity settings: k = 12 / 8 / c(8, 12), rho = 0.38.
 # HR settings:       k = 12 / 6 / c(6, 12), rho = 0.68.
 # TB settings:       k = 10 / 6 / c(6, 8),  rho = 0.69.
 # Each no-AR comparison uses the same k settings with rho = 0.
 # Sourced by _targets.R. Do not run this as an independent pipeline.
 
 temporal_targets <- list(
-
+  
   # 1. Hourly datasets ---------------------------------------------------
-
+  
   tar_target(
     hr_temporal,
     make_model_data(model_input, "HR", "temporal")
   ),
-
+  
   tar_target(
     tb_temporal,
     make_model_data(model_input, "TB", "temporal")
   ),
-
-  tar_target(
-    act_temporal,
-    make_model_data(model_input, "activity", "temporal")
-  ),
-
+  
   # 2. Stationary heart rate -------------------------------------------
-
+  
   ## 2.1 Stationary heart rate: ML candidate selection --------------------
-
+  
   tar_target(
     temporal_hr_selection,
     fit_temporal_selection(hr_temporal)
   ),
-
+  
   ## 2.2 Stationary heart rate: final and matched no-AR fits --------------
-
+  
   tar_target(
     temporal_hr_final,
     fit_temporal_final(
@@ -50,7 +44,7 @@ temporal_targets <- list(
       rho_value = 0.68
     )
   ),
-
+  
   tar_target(
     temporal_hr_noAR,
     fit_temporal_final(
@@ -62,9 +56,9 @@ temporal_targets <- list(
       rho_value = 0
     )
   ),
-
+  
   ## 2.3 Stationary heart rate: validation and diagnostic files -----------
-
+  
   tar_target(
     temporal_hr_validation,
     validate_temporal_model(
@@ -74,7 +68,7 @@ temporal_targets <- list(
       response = "hr"
     )
   ),
-
+  
   tar_target(
     temporal_hr_diagnostic_files,
     save_temporal_diagnostics(
@@ -84,19 +78,19 @@ temporal_targets <- list(
     ),
     format = "file"
   ),
-
+  
   ## 2.4 Stationary heart rate: annual predictions and metrics ------------
-
+  
   tar_target(
     temporal_hr_annual,
     predict_temporal_annual(temporal_hr_final, hr_temporal)
   ),
-
+  
   tar_target(
     temporal_hr_metrics,
     extract_temporal_metrics(temporal_hr_annual, "HR")
   ),
-
+  
   tar_target(
     temporal_hr_intervals,
     simulate_temporal_metrics(
@@ -106,31 +100,35 @@ temporal_targets <- list(
       response = "HR"
     )
   ),
-
-  ## 2.5 Stationary heart rate: observed-versus-fitted figure -------------
-
+  
+  ## 2.5 Stationary heart rate: observed-data overlay ---------------------
+  
   tar_target(
     temporal_hr_obs_plot,
-    plot_obs(hr_temporal, temporal_hr_annual, "Heart rate (bpm)")
+    plot_temporal_observed_supplement(
+      hr_temporal,
+      temporal_hr_annual,
+      "Heart rate (bpm)"
+    )
   ),
-
+  
   tar_target(
     temporal_hr_obs_file,
     save_observed_plot(temporal_hr_obs_plot, "HR"),
     format = "file"
   ),
-
+  
   # 3. Rumen temperature -----------------------------------------------
-
+  
   ## 3.1 Rumen temperature: ML candidate selection ------------------------
-
+  
   tar_target(
     temporal_tb_selection,
     fit_temporal_selection(tb_temporal)
   ),
-
+  
   ## 3.2 Rumen temperature: final and matched no-AR fits ------------------
-
+  
   tar_target(
     temporal_tb_final,
     fit_temporal_final(
@@ -142,7 +140,7 @@ temporal_targets <- list(
       rho_value = 0.69
     )
   ),
-
+  
   tar_target(
     temporal_tb_noAR,
     fit_temporal_final(
@@ -154,9 +152,9 @@ temporal_targets <- list(
       rho_value = 0
     )
   ),
-
+  
   ## 3.3 Rumen temperature: validation and diagnostic files ---------------
-
+  
   tar_target(
     temporal_tb_validation,
     validate_temporal_model(
@@ -166,7 +164,7 @@ temporal_targets <- list(
       response = "tb"
     )
   ),
-
+  
   tar_target(
     temporal_tb_diagnostic_files,
     save_temporal_diagnostics(
@@ -176,19 +174,19 @@ temporal_targets <- list(
     ),
     format = "file"
   ),
-
+  
   ## 3.4 Rumen temperature: annual predictions and metrics ----------------
-
+  
   tar_target(
     temporal_tb_annual,
-    predict_temporal_annual( temporal_tb_final, tb_temporal )
+    predict_temporal_annual(temporal_tb_final, tb_temporal)
   ),
-
+  
   tar_target(
     temporal_tb_metrics,
     extract_temporal_metrics(temporal_tb_annual, "TB")
   ),
-
+  
   tar_target(
     temporal_tb_intervals,
     simulate_temporal_metrics(
@@ -198,36 +196,40 @@ temporal_targets <- list(
       response = "TB"
     )
   ),
-
-  ## 3.5 Rumen temperature: observed-versus-fitted figure -----------------
-
+  
+  ## 3.5 Rumen temperature: observed-data overlay -------------------------
+  
   tar_target(
     temporal_tb_obs_plot,
-    plot_obs(tb_temporal, temporal_tb_annual, "Rumen temperature (°C)")
+    plot_temporal_observed_supplement(
+      tb_temporal,
+      temporal_tb_annual,
+      "Rumen temperature (°C)"
+    )
   ),
-
+  
   tar_target(
     temporal_tb_obs_file,
     save_observed_plot(temporal_tb_obs_plot, "TB"),
     format = "file"
   ),
-
-  # 3. Combined HR/TB manuscript figure ----------------------------------
-
+  
+  # 4. Combined HR/TB manuscript figure ---------------------------------
+  
   tar_target(
     temporal_annual_figure,
     make_temporal_annual_figure(temporal_hr_metrics, temporal_tb_metrics)
   ),
-
+  
   tar_target(
     temporal_annual_files,
     save_temporal_annual_figure(temporal_annual_figure),
     format = "file"
   ),
   
-  # 6. Annual modulation of diel amplitude ------------------------
+  # 5. Annual modulation of diel amplitude --------------------------------
   
-  # 6.1 Model-derived diel amplitudes and uncertainty
+  ## 5.1 Model-derived diel amplitudes and uncertainty --------------------
   
   tar_target(
     temporal_hr_diel,
@@ -239,7 +241,7 @@ temporal_targets <- list(
     analyse_temporal_diel(temporal_tb_final, tb_temporal)
   ),
   
-  # 6.2 Main manuscript figure: model predictions only
+  ## 5.2 Main manuscript figure: model predictions only --------------------
   
   tar_target(
     temporal_diel_figure,
@@ -255,8 +257,7 @@ temporal_targets <- list(
     format = "file"
   ),
   
-  
-  # 6.3 Supplementary figures: observations and predictions -------
+  ## 5.3 Supplementary diel figures: observations and predictions ----------
   
   tar_target(
     temporal_hr_diel_observed_plot,
@@ -275,5 +276,4 @@ temporal_targets <- list(
       "Diel rumen-temperature amplitude (°C)"
     )
   )
-  
 )

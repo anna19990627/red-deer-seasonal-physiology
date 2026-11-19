@@ -130,6 +130,9 @@ make_day_coverage <- function(data) {
 # 7. Attach daily coverage to hourly records -----------------------
 
 add_day_coverage <- function(data, daily) {
+  if (anyDuplicated(daily[c("population", "ID", "date")])) {
+    stop("Daily coverage must have one row per population, individual and date.")
+  }
   coverage <- daily |>
     dplyr::select(population, ID, date, daily_hfi,
                   HR_quarters, TB_quarters, activity_quarters)
@@ -159,7 +162,10 @@ filter_model_data <- function(data, response,
     if (!identical(season, "Summer") && !identical(season, "Winter")) {
       stop("HFI analysis requires season = 'Summer' or 'Winter'.")
     }
-    keep <- keep & data$season == season & is.finite(data$daily_hfi)
+    # Fixed sex adjustment in every HFI candidate was explicitly requested.
+    # Keep identical complete-case rows across M0-M2; coverage is retested later.
+    keep <- keep & data$season == season & is.finite(data$daily_hfi) &
+      data$sex %in% c("f", "m")
   }
   data[which(keep %in% TRUE), , drop = FALSE]
 }
@@ -199,7 +205,7 @@ make_retention_summary <- function(data) {
   purrr::map_dfr(names(RESPONSE_COLUMNS), function(response) {
     eligible <- data[which(valid_record_key(data) &
                             valid_response(data, response)), , drop = FALSE]
-    baseline <- filter_model_data(data, response, "temporal")
+    baseline <- if (response != "activity") filter_model_data(data, response, "temporal")
     seasonal <- filter_model_data(data, response, "seasonal")
     hfi_summer <- filter_model_data(data, response, "hfi", "Summer")
     hfi_winter <- filter_model_data(data, response, "hfi", "Winter")
@@ -208,7 +214,9 @@ make_retention_summary <- function(data) {
     dplyr::bind_rows(
       count_support(data, response, "01 All prepared rows"),
       count_support(eligible, response, "02 Valid response + ID/date/hour", denom),
-      count_support(baseline, response, "03 Temporal: all four quarters", denom),
+      if (response != "activity") {
+        count_support(baseline, response, "03 Temporal: all four quarters", denom)
+      },
       count_support(seasonal, response, "04 Seasonal: + sex + feeding", denom),
       count_support(hfi_summer, response, "05 HFI: summer + valid HFI", denom),
       count_support(hfi_winter, response, "06 HFI: winter + valid HFI", denom)
@@ -225,13 +233,13 @@ make_population_retention <- function(data) {
                             valid_response(data, response)), , drop = FALSE]
     subsets <- list(
       "Eligible" = eligible,
-      "Temporal" = filter_model_data(data, response, "temporal"),
+      "Temporal" = if (response != "activity") filter_model_data(data, response, "temporal"),
       "Seasonal" = filter_model_data(data, response, "seasonal"),
       "HFI Summer" = filter_model_data(data, response, "hfi", "Summer"),
       "HFI Winter" = filter_model_data(data, response, "hfi", "Winter")
     )
     purrr::imap_dfr(subsets, function(dat, stage_name) {
-      if (!nrow(dat)) return(tibble::tibble())
+      if (is.null(dat) || !nrow(dat)) return(tibble::tibble())
       dat |>
         dplyr::group_by(population) |>
         dplyr::summarise(

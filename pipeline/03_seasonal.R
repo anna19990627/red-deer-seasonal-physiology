@@ -2,7 +2,7 @@
 # 03 | SEASONAL MODULATION
 # =============================================================================
 # Daily-median seasonal model pipeline: selection, fits, validation,
-# group-specific annual curves, approximate uncertainty and plots.
+# group-specific annual curves, approximate uncertainty and matched diagnostics.
 # Sourced by _targets.R. Do not run this as an independent pipeline.
 
 seasonal_targets <- list(
@@ -93,6 +93,20 @@ seasonal_targets <- list(
     )
   ),
   
+  # Existing generic seasonal metric definitions also support activity.
+  tar_target(
+    seasonal_activity_metrics,
+    extract_seasonal_metrics(seasonal_activity_annual, "activity")
+  ),
+  
+  tar_target(
+    seasonal_activity_intervals,
+    simulate_seasonal_metrics(
+      seasonal_activity_final, act_seasonal, seasonal_activity_metrics,
+      response = "activity"
+    )
+  ),
+  
   # 3. Stationary heart rate -------------------------------------------
   
   ## 3.1 Stationary heart rate: ML candidate selection --------------------
@@ -174,12 +188,15 @@ seasonal_targets <- list(
     )
   ),
   
-  ## 3.5 Stationary heart rate: observed-versus-fitted figure -------------
+  ## 3.5 Stationary heart rate: observed Rätikon overlay -------------
   
   tar_target(
     seasonal_hr_obs_plot,
-    plot_seasonal_observed(
-      hr_seasonal, seasonal_hr_annual, "feeding_raetikon", "Heart rate (bpm)"
+    plot_seasonal_standardised_supplement(
+      dat = hr_seasonal,
+      annual = seasonal_hr_annual,
+      focal = "feeding_raetikon",
+      y_label = "Heart rate (bpm)"
     )
   ),
   
@@ -270,12 +287,15 @@ seasonal_targets <- list(
     )
   ),
   
-  ## 4.5 Rumen temperature: observed-versus-fitted figure -----------------
+  ## 4.5 Rumen temperature: observed Rätikon overlay ----------------
   
   tar_target(
     seasonal_tb_obs_plot,
-    plot_seasonal_observed(
-      tb_seasonal, seasonal_tb_annual, "feeding_raetikon", "Rumen temperature (°C)"
+    plot_seasonal_standardised_supplement(
+      dat = tb_seasonal,
+      annual = seasonal_tb_annual,
+      focal = "feeding_raetikon",
+      y_label = "Rumen temperature (°C)"
     )
   ),
   
@@ -406,76 +426,69 @@ seasonal_targets <- list(
   
   
   
-  # 7. Sex-specific supplementary model checks --------------------
+  # 7. Sex-specific observations with standardised model curves ------
   
   tar_target(
     seasonal_hr_sex_supp_plot,
-    plot_seasonal_matched_supplement(
-      model = seasonal_hr_final,
+    plot_seasonal_standardised_supplement(
       dat = hr_seasonal,
       annual = seasonal_hr_annual,
-      focal = "sex",
+      focal = "sex_all",
       y_label = "Heart rate (bpm)"
     )
   ),
   
   tar_target(
     seasonal_tb_sex_supp_plot,
-    plot_seasonal_matched_supplement(
-      model = seasonal_tb_final,
+    plot_seasonal_standardised_supplement(
       dat = tb_seasonal,
       annual = seasonal_tb_annual,
-      focal = "sex",
+      focal = "sex_all",
       y_label = "Rumen temperature (°C)"
     )
   ),
   
   tar_target(
     seasonal_activity_sex_supp_plot,
-    plot_seasonal_matched_supplement(
-      model = seasonal_activity_final,
+    plot_seasonal_standardised_supplement(
       dat = act_seasonal,
       annual = seasonal_activity_annual,
-      focal = "sex",
+      focal = "sex_all",
       y_label = "Activity (%)"
     )
   ),
   
   
-  # 8. Feeding-specific supplementary model checks ----------------
+  # 8. Feeding observations with standardised model curves -----------
   
   tar_target(
     seasonal_hr_feeding_supp_plot,
-    plot_seasonal_matched_supplement(
-      seasonal_hr_final,
-      hr_seasonal,
+    plot_seasonal_standardised_supplement(
+      dat = hr_seasonal,
       annual = seasonal_hr_annual,
-      focal = "feeding",
+      focal = "feeding_all",
       y_label = "Heart rate (bpm)"
     )
   ),
   
   tar_target(
     seasonal_tb_feeding_supp_plot,
-    plot_seasonal_matched_supplement(
-      seasonal_tb_final,
-      tb_seasonal,
+    plot_seasonal_standardised_supplement(
+      dat = tb_seasonal,
       annual = seasonal_tb_annual,
-      focal = "feeding",
+      focal = "feeding_all",
       y_label = "Rumen temperature (°C)"
     )
   ),
   
   tar_target(
     seasonal_activity_feeding_supp_plot,
-    plot_seasonal_matched_supplement(
-      seasonal_activity_final,
-      act_seasonal,
+    plot_seasonal_standardised_supplement(
+      dat = act_seasonal,
       annual = seasonal_activity_annual,
-      focal = "feeding",
+      focal = "feeding_all",
       y_label = "Activity (%)"
     )
   )
   
 )
-

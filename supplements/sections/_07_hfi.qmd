@@ -1,8 +1,106 @@
-## HFI-associated diel modulation
+### Stationary Heart Rate
+```{r}
+#| label: tbl-compute-hfi-hr-models
+#| results: asis
+#| tbl-cap: 'Stationary heart rate: parametric coefficients and smooth terms of the selected summer and winter HFI models. Estimates are adjusted associations; edf is effective degrees of freedom.'
 
-<!-- NOT YET INCLUDED IN THE MAIN REPORT.
-Data targets exist in pipeline/04_hfi.R and retain hourly response records,
-with daily HFI exposure. Add separate summer/winter model-selection, fitting,
-validation, confounding checks and result targets when implemented.
-The earlier manuscript text is retained in notes/_legacy_methods.qmd.
--->
+show_hfi_models(hfi_hr_report$models, "Stationary heart rate")
+```
+
+```{r}
+#| label: tbl-compute-hfi-hr-validation
+#| results: asis
+#| tbl-cap: 'Stationary heart rate: summer/winter model validation, basis checks and concurvity. Lag-1 correlations use consecutive records within retained AR sequences. Residual SD describes fitted-value deciles; — denotes an unavailable check.'
+
+show_hfi_validation(hfi_hr_report$validation, hfi_hr_report$models, "hr")
+```
+
+```{r}
+#| label: fig-compute-supfig-hfi-hr-qq
+#| fig-width: 8
+#| fig-height: 4
+#| fig-dpi: 300
+#| fig-cap: 'Stationary heart rate: normal Q–Q plots of AR(1)-adjusted residuals for summer (left) and winter (right). Each panel uses the existing reproducible sample of up to 10,000 finite residuals.'
+
+plot_hfi_qq_pair(hfi_hr_report$models, "Stationary heart rate")
+```
+
+```{r}
+#| label: tbl-compute-hfi-hr-metrics
+#| results: asis
+#| tbl-cap: 'Stationary heart rate: model-derived diel metrics and high-minus-low HFI contrasts, with approximate 95% confidence intervals. Extrema locations are held fixed for uncertainty; clock times have no confidence interval. Values are in bpm.'
+
+show_hfi_metrics(hfi_hr_report$metrics)
+```
+
+### Rumen Temperature
+
+```{r}
+#| label: tbl-compute-hfi-tb-models
+#| results: asis
+#| tbl-cap: 'Rumen temperature: parametric coefficients and smooth terms of the selected summer and winter HFI models. Estimates are adjusted associations; edf is effective degrees of freedom.'
+
+show_hfi_models(hfi_tb_report$models, "Rumen temperature")
+```
+
+```{r}
+#| label: tbl-compute-hfi-tb-validation
+#| results: asis
+#| tbl-cap: 'Rumen temperature: summer/winter model validation, basis checks and concurvity. Lag-1 correlations use consecutive records within retained AR sequences. Residual SD describes fitted-value deciles; — denotes an unavailable check-'
+
+show_hfi_validation(hfi_tb_report$validation, hfi_tb_report$models, "tb")
+```
+
+```{r}
+#| label: fig-compute-supfig-hfi-tb-qq
+#| fig-width: 8
+#| fig-height: 4
+#| fig-dpi: 300
+#| fig-cap: 'Rumen temperature: normal Q–Q plots of AR(1)-adjusted residuals for summer (left) and winter (right). Each panel uses the existing reproducible sample of up to 10,000 finite residuals.'
+
+plot_hfi_qq_pair(hfi_tb_report$models, "Rumen temperature")
+```
+
+```{r}
+#| label: tbl-compute-hfi-tb-metrics
+#| results: asis
+#| tbl-cap: 'Rumen temperature: model-derived diel metrics and high-minus-low HFI contrasts, with approximate 95% confidence intervals. Extrema locations are held fixed for uncertainty; clock times have no confidence interval. Values are in °C.'
+
+show_hfi_metrics(hfi_tb_report$metrics)
+```
+
+### Activity
+
+```{r}
+#| label: tbl-compute-hfi-activity-models
+#| results: asis
+#| tbl-cap: 'Activity: parametric coefficients and smooth terms of the selected summer and winter HFI models. Estimates are adjusted associations; edf is effective degrees of freedom.'
+
+show_hfi_models(hfi_activity_report$models, "Activity")
+```
+
+```{r}
+#| label: tbl-compute-hfi-activity-validation
+#| results: asis
+#| tbl-cap: 'Activity: summer/winter model validation, basis checks and concurvity. Lag-1 correlations use consecutive records within retained AR sequences. Residual SD describes fitted-value deciles; — denotes an unavailable check.'
+
+show_hfi_validation(hfi_activity_report$validation, hfi_activity_report$models, "activity")
+```
+
+```{r}
+#| label: fig-compute-supfig-hfi-activity-qq
+#| fig-width: 8
+#| fig-height: 4
+#| fig-dpi: 300
+#| fig-cap: 'Activity: normal Q–Q plots of AR(1)-adjusted residuals for summer (left) and winter (right). Each panel uses the existing reproducible sample of up to 10,000 finite residuals.'
+
+plot_hfi_qq_pair(hfi_activity_report$models, "Activity")
+```
+
+```{r}
+#| label: tbl-compute-hfi-activity-metrics
+#| results: asis
+#| tbl-cap: 'Activity: model-derived diel metrics and high-minus-low HFI contrasts, with approximate 95% confidence intervals. Extrema locations are held fixed for uncertainty; clock times have no confidence interval. Activity differences and amplitudes use percentage points.'
+
+show_hfi_metrics(hfi_activity_report$metrics)
+```

@@ -1,106 +1,100 @@
+---
+
+editor: 
+  markdown: 
+    wrap: sentence
+---
+
 ## Study populations
 
-**Table S1. Overview of study populations.**
-For each population, the table reports the study period, numbers of females and males, sampling effort in animal-days, supplementary winter-feeding regime, and Human Footprint Index (HFI; median and minimum–maximum).
-Values are derived from the complete prepared dataset before analysis-specific filtering.
-HFI summaries are calculated from animal-day medians; sample sizes may therefore differ from subsequent response-specific analyses.
+For each population, the table reports the study period, numbers of females and males, sampling effort in animal-days, supplementary winter-feeding regime, and Human Footprint Index (HFI; median and minimum–maximum).HFI summaries are calculated from animal-day medians. Values are derived from the complete prepared dataset before analysis-specific filtering, sample sizes may therefore differ from subsequent response-specific analyses.
 
 ```{r}
-#| label: population-overview-table
+#| label: tbl-compute-population-overview-table
+#| results: asis
+#| tbl-cap: "Overview of the six red deer study populations."
 
 create_overview_table(report$overview)
 ```
 
 ## Analysis-specific data preparation
 
-Data were filtered separately for heart rate, rumen temperature and activity.
-We retained animal-days with at least one valid observation in each of four 6-h periods.
-Temporal and HFI analyses retain the hourly response medians, whereas seasonal datasets contain one median of the retained hourly response values per animal-day.
-Seasonal datasets additionally require known sex and supplementary winter-feeding status.
-HFI datasets are restricted to summer and winter records with valid daily HFI and within-season timing.
-Only HFI exposure is summarised at the animal-day level in the HFI branch; the physiological and activity responses remain hourly.
-A common 365-day calendar is used, excluding 29 February and shifting subsequent leap-year dates back by one day.
+Data were filtered separately for heart rate, rumen temperature and activity. We retained animal-days with at least one valid observation in each of four 6-h periods (0-6, 6-12, 12-18, 18-24). Temporal and HFI analyses retain the hourly response medians, whereas seasonal datasets contain one median of the retained hourly response values per animal-day. Seasonal datasets additionally require known sex and supplementary winter-feeding status. HFI datasets are restricted to summer (June-Aug) and winter (Dec-Feb) records with valid daily HFI. For HFI analyses, the median HFI value per animal-day was used to classify exposure as Low HFI (≤6.6) or High HFI (\>6.6) (Mumme et al., 2023). The same classification threshold was applied across populations and seasons.The physiological and activity responses remain hourly in the HFI branch. A common 365-day calendar is used, excluding 29 February and shifting subsequent leap-year dates back by one day.
 
 ### Temporal baseline: hourly records
 
-**Table S2. Sample sizes for the temporal models.**
 Number of individuals and retained hourly records for each response and sex.
 
 ```{r}
-#| label: temporal-sample-table
+#| label: tbl-compute-temporal-sample-table
+#| results: asis
+#| tbl-cap: "Sample sizes for the temporal models."
 
 show_support(report$support, "temporal")
 ```
 
 ### Seasonal modulation: daily records
 
-**Table S3. Sample sizes for the seasonal-modulation datasets.**
-Number of individuals and retained animal-day medians for each response and sex.
-These datasets have been prepared; seasonal model fitting is not yet included in the current pipeline.
+Number of individuals and retained animal-day medians for each response and sex. Seasonal models compare the existing M0–M7 candidate structures by AIC and refit the selected structure with the established response-specific settings.
 
 ```{r}
-#| label: seasonal-sample-table
+#| label: tbl-compute-seasonal-sample-table
+#| results: asis
+#| tbl-cap: "Sample sizes for the seasonal-modulation datasets."
 
 show_support(report$support, "seasonal")
 ```
 
 ### HFI-associated diel modulation: hourly records
 
-**Table S4. Sample sizes for the HFI datasets.**
-Number of individuals and retained hourly records for each response, sex and season.
-The same individual can contribute to both seasons, so animal counts should not be added across seasons.
-These datasets have been prepared; HFI model fitting is not yet included in the current pipeline.
+Number of individuals and retained hourly records for each response, sex and season. The same individual can contribute to both seasons, so animal counts should not be added across seasons. Separate summer and winter HFI models use these hourly datasets. Known sex is required for the fixed sex adjustment in every HFI candidate; response coverage is retested after exclusions.
 
 ```{r}
-#| label: hfi-sample-table
+#| label: tbl-compute-hfi-sample-table
+#| results: asis
+#| tbl-cap: "Sample sizes for the HFI datasets."
 
 show_support(report$support, "hfi")
 ```
 
 ## Sensor recording and data preprocessing
 
-Animals carried VECTRONIC Aerospace GPS collars and cylindrical rumen-located transmitters measuring 22 × 80 mm and weighing approximately 100 g.
-The rumen transmitters recorded temperature every 3 min using a thermistor and detected cardiac-associated vibrations using a biaxial acceleration sensor.
-$f_{\mathrm{H}}$ was calculated from the intervals between cardiac-associated acceleration peaks during 3-min recording windows.
-Successive windows were generally separated by 3-min pauses, except in Rätikon, where pauses lasted 12 min.
-Collar activity was recorded using a triaxial vibration switch sampled once per second, with the percentage of activations calculated for each 3-min interval (Signer et al., 2010).
+Animals carried VECTRONIC Aerospace GPS collars and cylindrical rumen-located transmitters measuring 22 × 80 mm and weighing approximately 100 g. The rumen transmitters recorded temperature every 3 min using a thermistor and detected cardiac-associated vibrations using a biaxial acceleration sensor. $f_{\mathrm{H}}$ was calculated from the intervals between cardiac-associated acceleration peaks during 3-min recording windows. Successive recording windows were generally separated by 3-min pauses, except in Rätikon, where pauses lasted 12 min. Collar activity was recorded using a triaxial vibration switch sampled once per second, with the percentage of activations calculated for each 3-min interval (Signer et al., 2010).
 
-After excluding the first three days following deployment, $f_{\mathrm{H}}$ measurements were processed using the FIWI Ruminal Heart Rate Data Filter to remove signals inconsistent with reliable cardiac detection.
-Remaining artefacts were removed using the boxfilter procedure (Ruf et al., 2024), an upper physiological plausibility limit of 120 bpm and visual inspection of individual time series.
-Rumen-temperature records were similarly screened using boxfilter and inspected for abrupt shifts, terminal sensor drift and implausible extremes.
-Activity records were screened for implausible values and device-failure periods.
+After excluding the first three days following deployment, $f_{\mathrm{H}}$ measurements were processed using the FIWI Ruminal Heart Rate Data Filter to remove signals inconsistent with reliable cardiac detection. Remaining artefacts were removed using the boxfilter procedure (Ruf et al., 2024), an upper physiological plausibility limit of 120 bpm and visual inspection of individual time series. Rumen-temperature records were similarly screened using boxfilter and inspected for abrupt shifts, terminal sensor drift and implausible extremes. Activity records were screened for implausible values and device-failure periods.
 
-GPS data were cleaned separately for each population.
-Locations with missing coordinates, exact duplicate fixes or implausible movement spikes were removed using a two-stage movement-based filter following Bjørneraas et al. (2010).
-Cleaned GPS locations were restricted to the corresponding deployment periods and linked to the sensor data.
-Physiological and activity measurements were subsequently aggregated to individual hourly medians, retaining the number of underlying measurements for each response.
+GPS data were cleaned separately for each population. Locations with missing coordinates, exact duplicate fixes or implausible movement spikes were removed using a two-stage movement-based filter following Bjørneraas et al. (2010). Cleaned GPS locations were restricted to the corresponding deployment periods and linked to the sensor data. Physiological and activity measurements were subsequently aggregated to individual hourly medians, retaining the number of underlying measurements for each response.
 
-## Temporal model fitting and diagnostics
+## Model fitting and diagnostics
 
-Data processing and visualisation were performed using tidyverse version 2.0.0 (Wickham & RStudio, 2023).
-Within each temporal candidate set, models were fitted to the same response-specific dataset using maximum likelihood, without AR(1), and with initial basis dimensions of k = 6.
-The selected temporal structures were refitted using fast restricted maximum likelihood with an AR(1) residual structure and response-specific basis dimensions and correlation parameters.
+We used three complementary modelling approaches to investigate temporal variation in red deer physiology and activity. First, *temporal models* described annual and diel patterns in stationary heart rate ($f_{\mathrm{H}}$) and rumen temperature ($T_{\mathrm{b}}$). Second, *seasonal modulation models* examined how annual patterns in heart rate, rumen temperature and activity differed between sexes and supplementary winter-feeding regimes. Third, *HFI models* investigated associations between human footprint and diel patterns in all three responses, separately for summer and winter. Data processing and visualization were performed in R using tidyverse version 2.0.0 (Wickham & RStudio, 2023). All models were fitted as Gaussian generalised additive mixed models (GAMMs) using `mgcv::bam()`.
 
-The AR(1) structure follows the sorted observations within each individual.
-A new sequence is initiated at the start of each animal's record and after recording gaps exceeding 3 h or non-positive time differences.
-The correlation parameter applies to adjacent records within a sequence rather than to exact elapsed time.
+Temporal patterns were modeled using penalized cyclic cubic regression splines for day of year and hour of day, avoiding artificial discontinuities between December and January or between midnight and the following day. In the temporal models, a tensor-product interaction between day of year and hour of day additionally allowed the shape of the diel rhythm to change throughout the year. Population and individual random intercepts accounted for differences in baseline physiological values. Five candidate structures (M0–M4) were compared, ranging from a model containing only random intercepts to a model containing annual and diel smooths and their interaction.
 
-Model adequacy is assessed using basis-dimension checks, concurvity, residual distributions, residual spread across fitted-value deciles, and lag-1 residual correlation before and after AR(1) adjustment.
-The diagnostics reported below describe the current fitted models; they do not replace the remaining sensitivity analyses.
+Seasonal modulation models used the same cyclic representation of annual variation but additionally allowed seasonal trajectories to differ by sex, supplementary winter-feeding regime and study population. Eight candidate structures (M0–M7) represented different combinations of these effects. Group-specific seasonal deviations were modelled using ordered-factor smooths relative to reference categories, with unfed females from Rätikon forming the reference group.
 
-## Quantification of annual physiological patterns
+Population-specific annual smooths were included to account for geographical differences in seasonal physiology that might otherwise be attributed to sex or feeding regime. For example, red deer in mountainous regions may migrate to higher elevations during summer, exposing them to seasonal changes in temperature, vegetation and other environmental conditions that differ from those experienced by populations in flatter landscapes, where comparable elevational migrations are not possible. Such differences may influence annual physiological trajectories independently of the factors investigated here. We therefore accounted for population-specific seasonal variation without explicitly modelling its environmental drivers. The physiological consequences of elevational migration will be investigated in a separate study, while the present analysis focuses on sex and supplementary feeding. Individual random intercepts accounted for repeated measurements. Population-specific seasonal trajectories were not included in the temporal analysis, as the aim of this analysis was to establish an overall temporal baseline across populations.
 
-Annual trajectories were predicted for all 365 days and averaged equally across the 24 hourly prediction values.
-Population and individual random-effect contributions were set to zero.
-Seasonal transitions were defined by 20% and 80% completion of the corresponding fitted change (Richardson et al., 2012; Savoy & Mackay, 2015).
-For $f_{\mathrm{H}}$, the metrics describe spring activation, post-peak decline, the autumn shoulder and winter downregulation.
-The current autumn-shoulder definition is the smallest absolute fitted daily slope between 1 September and 20 October.
-For $T_{\mathrm{b}}$, the metrics describe spring and autumn transitions and the intervening elevated- and low-temperature phases.
+For the HFI analysis, we retained the original Human Footprint Index dataset and applied the threshold of 6.6 adopted from Mumme et al. (2023) , distinguishing Low HFI (≤6.6) from High HFI (\>6.6) on the basis of median animal-day exposure. Separate models were fitted for summer and winter. Three candidate structures (M0–M2) tested whether HFI was associated with a difference in the overall response level and whether diel trajectories differed between HFI classes. Hour of day was modeled using cyclic cubic splines, while a non-cyclic smooth accounted for variation across days within each season. A tensor-product interaction between hour of day and within-season day additionally allowed diel patterns to change over the course of the season. All HFI models included sex as a fixed effect and population and individual random intercepts. Because summer and winter were analysed separately, differences in full-year seasonal trajectories among populations were less directly relevant than in the seasonal modulation analysis. Population random intercepts accounted for differences in baseline response levels, while the within-season smooths accounted for temporal variation shared across populations. Population-specific seasonal smooths were therefore not included in the HFI models.
 
-Approximate 95% intervals for annual metrics were obtained from 2,000 simulated coefficient vectors, with all metrics recalculated for each simulated curve.
-The covariance calculation requests smoothing-parameter uncertainty when available.
-These are model-based coefficient-simulation intervals, not intervals from resampling animals and refitting the GAMs.
-The interval targets also retain the number of valid draws for each metric.
+For all three analyses, candidate models were fitted using maximum likelihood (ML), initially with basis dimensions of $k = 6$ and without an autoregressive residual structure. Models within each candidate set were compared using Akaike's information criterion (AIC), and the lowest-AIC structure was selected for final fitting. Selected models were subsequently refitted using fast restricted maximum likelihood (fREML) with discrete fitting. The smoothness of each fitted relationship was determined through penalization, allowing the data to support different degrees of complexity. Basis dimensions were specified for the final models and assessed using effective degrees of freedom and basis-dimension diagnostics.
 
-<!-- Diel-amplitude metrics and older sex/feeding/HFI methods are retained in
-     notes/_legacy_methods.qmd. They are not presented as implemented results. -->
+To account for temporal dependence between repeated measurements, final models included a first-order autoregressive \[AR(1)\] residual structure. For the hourly temporal and HFI analyses, new AR(1) sequences began at the start of each individual's record and after recording gaps exceeding three hours or non-positive time differences. For seasonal models, sequences restarted whenever consecutive observations were separated by more or less than one calendar day. The AR(1) correlation parameter applies to adjacent observations within each sequence rather than directly to the elapsed time between measurements. Response-specific basis dimensions and AR(1) parameters were assessed using model diagnostics, particularly basis-dimension adequacy and residual autocorrelation.
+
+Model adequacy was evaluated through convergence checks, basis-dimension tests, concurvity, residual distributions, normal Q–Q plots, variation in residual spread across fitted-value deciles and lag-1 residual autocorrelation. To assess the AR(1) adjustment, residual correlations were compared with corresponding models fitted using the same selected structures and basis settings but without AR(1). Final model summaries and diagnostic results are presented in Supplements III.
+
+## Model predictions and plotting
+
+We used the fitted models to obtain standardised trajectories and derive biologically interpretable metrics of annual and diel variation. Model predictions were generated on regular temporal grids, with random-intercept contributions excluded when estimating population-level patterns. Where predictions were averaged across groups, equal weights were assigned to the specified groups rather than weighting them according to their sample sizes. This allowed comparisons to focus on differences in fitted patterns rather than differences in the composition of the available observations.
+
+For the temporal models, annual trajectories were predicted for all 365 days and averaged equally across 24 hourly prediction values per day. Annual minima, maxima and amplitudes were extracted from these fitted trajectories. Seasonal transitions were identified using the dates corresponding to 20% and 80% completion of the respective fitted change (Richardson et al., 2012; Savoy & Mackay, 2015). For heart rate, these metrics described spring activation, post-peak decline, the autumn shoulder and winter downregulation. The autumn shoulder was defined as the day with the smallest absolute slope of the fitted heart-rate trajectory between 1 September and 20 October. For rumen temperature, the metrics described spring and autumn transitions and the intervening elevated- and low-temperature phases.
+
+To quantify how diel variability changed throughout the year, we additionally predicted 24-hour trajectories at 15-minute intervals for each day of the year. Diel amplitude was defined as the difference between the fitted daily maximum and minimum. We extracted the timing and magnitude of the smallest and largest diel amplitudes, as well as the corresponding minimum and maximum physiological values and their clock times.
+
+For the seasonal modulation models, feeding-specific trajectories were standardised by averaging predictions equally across populations and sexes. Similarly, sex-specific trajectories were averaged equally across populations and feeding regimes. Individual random-intercept contributions were excluded. We calculated annual, winter and summer means, annual extrema and amplitudes, together with fed-minus-unfed and male-minus-female contrasts. The standardisation included feeding–population combinations without direct observational support. Consequently, these estimates represent model-dependent associations and should not be interpreted as causal effects of supplementary feeding.
+
+For the HFI models, diel trajectories were predicted at 15-minute intervals and averaged equally across females and males and across the observed days within each season. Population and individual random-intercept contributions were excluded. For each HFI class, we calculated the predicted 24-hour mean, daily minimum, daily maximum and diel amplitude, as well as the corresponding High-minus-Low HFI contrasts. These comparisons describe associations between human footprint and the level or temporal organisation of physiology and activity, rather than causal responses to human disturbance.
+
+Uncertainty in fitted trajectories and contrasts was quantified using approximate pointwise 95% confidence intervals derived from the model coefficient covariance matrix, incorporating smoothing-parameter uncertainty where available. For derived metrics, approximate 95% intervals were obtained from 2,000 simulated coefficient vectors, with metrics recalculated for each simulated trajectory. In the temporal analyses, extrema and their associated dates or clock times were reselected for each simulation, with circular offsets used to summarise timing uncertainty across annual and daily boundaries. These intervals describe uncertainty in the fitted model and do not incorporate uncertainty from resampling individuals or refitting the entire model.
+
+Supplementary figures show model-standardised trajectories alongside descriptive summaries of the observed data where applicable. The observed summaries reflect the available measurements and their figure-specific aggregation, whereas standardised predictions use predefined averaging and conditioning rules. Consequently, differences between the two are not necessarily indicative of poor model fit. Observations provide visual context for the fitted patterns but do not constitute independent model validation.

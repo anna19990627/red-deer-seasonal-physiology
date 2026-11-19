@@ -1,234 +1,227 @@
 ### Stationary heart rate
 
-#### Final model summary
-
-**Table S13. Summary **
+The response is one median of retained hourly values per animal-day, with equal daily weights. The selected structure is refitted using Gaussian fREML with the established annual bases and AR(1) settings. The candidate set and selection procedure are unchanged.
 
 ```{r}
-#| label: seasonal-hr-model-summary
+#| label: tbl-compute-seasonal-hr-model-summary
 #| results: asis
+#| tbl-cap: !expr 'sprintf("Final AIC-selected seasonal GAMM for stationary heart rate (selected model %s; adjusted R² = %.3f; deviance explained = %.1f%%; n = %s).", report$seasonal_selection$hr$best_model_name, summary(report$seasonal_models$hr)$r.sq, 100 * summary(report$seasonal_models$hr)$dev.expl, report_number(stats::nobs(report$seasonal_models$hr)))'
 
-show_model_summary(
-  report$seasonal_models$hr,
-  "Heart rate"
-)
+show_model_summary(report$seasonal_models$hr, "Stationary heart rate", show_fit = FALSE)
 ```
 
-#### Model validation
-
-The seasonal GAMMs were fitted to one response-specific median per animal-day. Model adequacy was evaluated using basis-dimension checks, residual dispersion and residual autocorrelation before and after AR(1) adjustment. Lag-1 correlations refer to consecutive animal-days within uninterrupted individual recording sequences.
-
-**Table Sx. Diagnostic summary for the seasonal stationary heart-rate GAMM.** The minimum k-index summarises the adequacy of the annual smooths, including the feeding-, sex- and population-specific deviations. Residual SDs were calculated within deciles of fitted values.
+Lag-1 correlations compare consecutive animal-days in uninterrupted recording sequences. Residual SDs describe fitted-value deciles, not uncertainty in the mean trajectory. The k-index summarises available annual-smooth checks.
 
 ```{r}
-#| label: seasonal-hr-validation
+#| label: tbl-compute-seasonal-hr-validation
 #| results: asis
+#| tbl-cap: 'Diagnostic summary for seasonal stationary heart rate.'
 
-show_validation(
-  report$seasonal_validation$hr,
-  response = "hr",
-  analysis = "seasonal"
-)
+show_full_validation(report$seasonal_validation$hr, response = "hr", analysis = "seasonal", model = report$seasonal_models$hr)
 ```
 
 ```{r}
-#| label: seasonal-hr-qq
+#| label: fig-compute-supfig-seasonal-hr-qq
 #| fig-width: 6
 #| fig-height: 5
 #| fig-align: center
+#| fig-cap: 'Normal Q–Q plot of AR(1)-adjusted residuals for seasonal stationary heart rate. A reproducible sample of up to 10,000 finite residuals is displayed.'
 
-plot_model_qq(
-  report$seasonal_models$hr,
-  "Seasonal heart rate"
-)
+plot_model_qq(report$seasonal_models$hr, "Seasonal stationary heart rate")
 ```
 
-**Figure Sx.** Normal Q–Q plot of AR(1)-adjusted residuals from the seasonal heart-rate GAMM. A reproducible sample of up to 10,000 residuals is shown.
-
-#### Model-derived annual metrics
-
-**Table S15. Model-derived summary metrics**
-
-
-#### Observed and fitted annual trajectories
+Predictions average populations and sexes equally and exclude the individual random intercept, including feeding/population combinations without observed support. Winter and summer means refer to December–February and June–August. Approximate 95% intervals use 2,000 coefficient draws with metrics recalculated for each draw; date intervals wrap around the year boundary.
 
 ```{r}
-#| label: fig-seasonal-sex-hr
+#| label: tbl-compute-seasonal-hr-feeding-metrics
+#| results: asis
+#| tbl-cap: 'Feeding-standardised seasonal metrics and fed-minus-unfed contrasts for stationary heart rate.'
+
+show_seasonal_metrics(report$seasonal_intervals$hr, focal = "feeding_all",
+                      kind = "both", response = "HR")
+```
+
+Predictions average populations and feeding regimes equally and exclude individual random intercepts. Intervals use the same coefficient-simulation procedure as the feeding metrics. A date for a zero contrast is not defined.
+
+```{r}
+#| label: tbl-compute-seasonal-hr-sex-metrics
+#| results: asis
+#| tbl-cap: 'Sex-standardised seasonal metrics and male-minus-female contrasts for stationary heart rate.'
+
+show_seasonal_metrics(report$seasonal_intervals$hr, focal = "sex_all",
+                      kind = "both", response = "HR")
+```
+
+```{r}
+#| label: fig-compute-supfig-seasonal-sex-hr
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
+#| fig-cap: 'Observed versus matched in-sample fitted stationary heart rate for females and males. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or feeding-regime standardisation, common-cell filtering or confidence ribbon is applied. Because the composition of sampled animals can vary from day to day, these curves are descriptive model-fit checks rather than out-of-sample validation. Female is orange; male is blue.'
 
 print(report$seasonal_sex_supplement$hr)
 ```
 
-**Figure SX. Observed and model-predicted sex-specific annual heart-rate trajectories ($f_{\mathrm{H}}$).**
-Points represent observed daily medians pooled by sex and day of year across available animals and populations. Lines show female and male predictions standardised equally across populations and feeding regimes. Shading indicates approximate pointwise 95% model-based confidence intervals.
-
 ```{r}
-#| label: fig-seasonal-feeding-hr
+#| label: fig-compute-supfig-seasonal-feeding-hr
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
+#| fig-cap: 'Observed versus matched in-sample fitted stationary heart rate, grouped by feeding regime. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or sex standardisation or confidence ribbon is applied. These are descriptive model-fit checks, not controlled estimates of a feeding effect or out-of-sample validation. Fed is green; unfed is grey.'
 
 print(report$seasonal_feeding_supplement$hr)
 ```
 
-**Figure SX. Observed and model-predicted annual heart-rate trajectories by supplementary winter-feeding regime.** Points represent descriptive animal-day medians pooled within feeding regime and sex, then averaged equally across females and males. Lines show predictions standardised equally across populations and sexes. Shading indicates approximate pointwise 95% model-based confidence intervals.
-
 ### Rumen temperature
 
-#### Final model summary
-
-**Table S13. Summary **
+The response is one median of retained hourly values per animal-day, with equal daily weights. The selected structure is refitted using Gaussian fREML with the established annual bases and AR(1) settings. The candidate set and selection procedure are unchanged.
 
 ```{r}
-#| label: seasonal-tb-model-summary
+#| label: tbl-compute-seasonal-tb-model-summary
 #| results: asis
+#| tbl-cap: !expr 'sprintf("Final AIC-selected seasonal GAMM for rumen temperature. (selected model %s; adjusted R² = %.3f; deviance explained = %.1f%%; n = %s).", report$seasonal_selection$tb$best_model_name, summary(report$seasonal_models$tb)$r.sq, 100 * summary(report$seasonal_models$tb)$dev.expl, report_number(stats::nobs(report$seasonal_models$tb)))'
 
-show_model_summary(
-  report$seasonal_models$tb,
-  "Rumen Temperature"
-)
+show_model_summary(report$seasonal_models$tb, "Rumen temperature", show_fit = FALSE)
 ```
 
-#### Model validation
-
-The seasonal GAMMs were fitted to one response-specific median per animal-day. Model adequacy was evaluated using basis-dimension checks, residual dispersion and residual autocorrelation before and after AR(1) adjustment. Lag-1 correlations refer to consecutive animal-days within uninterrupted individual recording sequences.
-
-**Table Sx. Diagnostic summary for the seasonal rumen-temperature GAMM.** Model adequacy was assessed using the annual smooth k-indices, residual spread and lag-1 residual autocorrelation.
+Lag-1 correlations compare consecutive animal-days in uninterrupted recording sequences. Residual SDs describe fitted-value deciles, not uncertainty in the mean trajectory. The k-index summarises available annual-smooth checks.
 
 ```{r}
-#| label: seasonal-tb-validation
+#| label: tbl-compute-seasonal-tb-validation
 #| results: asis
+#| tbl-cap: 'Diagnostic summary for seasonal rumen temperature.'
 
-show_validation(
-  report$seasonal_validation$tb,
-  response = "tb",
-  analysis = "seasonal"
-)
+show_full_validation(report$seasonal_validation$tb, response = "tb", analysis = "seasonal", model = report$seasonal_models$tb)
 ```
 
-The residual distribution showed deviations from normality in the upper tail, potentially reflecting rare episodes of elevated rumen temperature that were retained as physiologically plausible observations.
-
 ```{r}
-#| label: seasonal-tb-qq
+#| label: fig-compute-supfig-seasonal-tb-qq
 #| fig-width: 6
 #| fig-height: 5
 #| fig-align: center
+#| fig-cap: 'Normal Q–Q plot of AR(1)-adjusted residuals for seasonal rumen temperature. A reproducible sample of up to 10,000 finite residuals is displayed.'
 
-plot_model_qq(
-  report$seasonal_models$tb,
-  "Seasonal rumen temperature"
-)
+plot_model_qq(report$seasonal_models$tb, "Seasonal rumen temperature")
 ```
 
-**Figure Sx.** Normal Q–Q plot of AR(1)-adjusted residuals from the seasonal rumen-temperature GAMM. A reproducible sample of up to 10,000 residuals is shown.
-
-#### Model-derived annual metrics
-
-**Table S15. Model-derived summary metrics**
-
-
-#### Observed and fitted annual trajectories
+Predictions average populations and sexes equally and exclude the individual random intercept, including feeding/population combinations without observed support. Winter and summer means refer to December–February and June–August. Approximate 95% intervals use 2,000 coefficient draws with metrics recalculated for each draw; date intervals wrap around the year boundary.
 
 ```{r}
-#| label: fig-seasonal-sex-tb
+#| label: tbl-compute-seasonal-tb-feeding-metrics
+#| results: asis
+#| tbl-cap: 'Feeding-standardised seasonal metrics and fed-minus-unfed contrasts for rumen temperature.'
+
+show_seasonal_metrics(report$seasonal_intervals$tb, focal = "feeding_all",
+                      kind = "both", response = "TB")
+```
+
+Predictions average populations and feeding regimes equally and exclude individual random intercepts. Intervals use the same coefficient-simulation procedure as the feeding metrics. A date for a zero contrast is not defined.
+
+```{r}
+#| label: tbl-compute-seasonal-tb-sex-metrics
+#| results: asis
+#| tbl-cap: 'Sex-standardised seasonal metrics and male-minus-female contrasts for rumen temperature.'
+
+show_seasonal_metrics(report$seasonal_intervals$tb, focal = "sex_all",
+                      kind = "both", response = "TB")
+```
+
+```{r}
+#| label: fig-compute-supfig-seasonal-sex-tb
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
+#| fig-cap: 'Observed versus matched in-sample fitted rumen temperature for females and males. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or feeding-regime standardisation, common-cell filtering or confidence ribbon is applied. Because the composition of sampled animals can vary from day to day, these curves are descriptive model-fit checks rather than out-of-sample validation. Female is orange; male is blue.'
 
 print(report$seasonal_sex_supplement$tb)
 ```
 
-**Figure SX. Observed and model-predicted sex-specific annual rumen-temperature trajectories.** Points represent pooled observed animal-day medians by sex and day of year. Lines show model predictions standardised equally across populations and feeding regimes, with approximate pointwise 95% confidence intervals.
-
 ```{r}
-#| label: fig-seasonal-feeding-tb
+#| label: fig-compute-supfig-seasonal-feeding-tb
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
+#| tbl-cap: 'Observed versus matched in-sample fitted rumen temperature, grouped by feeding regime. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or sex standardisation or confidence ribbon is applied. These are descriptive model-fit checks, not controlled estimates of a feeding effect or out-of-sample validation. Fed is green; unfed is grey.'
 
 print(report$seasonal_feeding_supplement$tb)
 ```
-**Observed and model-predicted annual rumen-temperature trajectories by supplementary winter-feeding regime.** Points represent descriptive sex-balanced summaries of observed animal-day medians. Lines show predictions standardised equally across populations and sexes, with approximate pointwise 95% model-based confidence intervals.
 
 ### Activity
 
-#### Final model summary
-
-**Table S13. Summary **
+The response is one median of retained hourly values per animal-day, with equal daily weights. The selected structure is refitted using Gaussian fREML with the established annual bases and AR(1) settings. The candidate set and selection procedure are unchanged.
 
 ```{r}
-#| label: seasonal-activity-model-summary
+#| label: tbl-compute-seasonal-activity-model-summary
 #| results: asis
+#| tbl-cap: !expr 'sprintf("Final AIC-selected seasonal GAMM for activity. (selected model %s; adjusted R² = %.3f; deviance explained = %.1f%%; n = %s).", report$seasonal_selection$activity$best_model_name, summary(report$seasonal_models$activity)$r.sq, 100 * summary(report$seasonal_models$activity)$dev.expl, report_number(stats::nobs(report$seasonal_models$activity)))'
 
-show_model_summary(
-  report$seasonal_models$activity,
-  "Activity"
-)
+show_model_summary(report$seasonal_models$activity, "Activity", show_fit = FALSE)
 ```
 
-#### Model validation
-
-The seasonal GAMMs were fitted to one response-specific median per animal-day. Model adequacy was evaluated using basis-dimension checks, residual dispersion and residual autocorrelation before and after AR(1) adjustment. Lag-1 correlations refer to consecutive animal-days within uninterrupted individual recording sequences.
-
-**Table Sx. Diagnostic summary for the seasonal activity GAMM.** In addition to the standard diagnostics, the table reports the range of fitted activity values and the proportion outside the biologically meaningful 0–100% range.
+Lag-1 correlations compare consecutive animal-days in uninterrupted recording sequences. Residual SDs describe fitted-value deciles, not uncertainty in the mean trajectory. The k-index summarises available annual-smooth checks. The range and proportion of fitted values outside 0–100% are reported without changing the Gaussian response family.
 
 ```{r}
-#| label: seasonal-activity-validation
+#| label: tbl-compute-seasonal-activity-validation
 #| results: asis
+#| tbl-cap: 'Diagnostic summary for seasonal activity.'
 
-show_validation(
-  report$seasonal_validation$activity,
-  response = "activity",
-  analysis = "seasonal"
-)
+show_full_validation(report$seasonal_validation$activity, response = "activity", analysis = "seasonal", model = report$seasonal_models$activity)
 ```
 
 ```{r}
-#| label: seasonal-activity-qq
+#| label: fig-compute-supfig-seasonal-activity-qq
 #| fig-width: 6
 #| fig-height: 5
 #| fig-align: center
+#| fig-cap: 'Normal Q–Q plot of AR(1)-adjusted residuals for seasonal activity. A reproducible sample of up to 10,000 finite residuals is displayed.'
 
-plot_model_qq(
-  report$seasonal_models$activity,
-  "Seasonal activity"
-)
+plot_model_qq(report$seasonal_models$activity, "Seasonal activity")
 ```
 
-**Figure Sx.** Normal Q–Q plot of AR(1)-adjusted residuals from the seasonal activity GAMM. A reproducible sample of up to 10,000 residuals is shown.
-
-**Table S15. Model-derived summary metrics**
-
-
-#### Observed and fitted annual trajectories
+Predictions average populations and sexes equally and exclude the individual random intercept, including feeding/population combinations without observed support. Winter and summer means refer to December–February and June–August. Approximate 95% intervals use 2,000 coefficient draws with metrics recalculated for each draw; date intervals wrap around the year boundary.
 
 ```{r}
-#| label: fig-seasonal-sex-activity
+#| label: tbl-compute-seasonal-activity-feeding-metrics
+#| results: asis
+#| tbl-cap: 'Feeding-standardised seasonal metrics and fed-minus-unfed contrasts for activity.'
+
+show_seasonal_metrics(report$seasonal_intervals$activity, focal = "feeding_all",
+                      kind = "both", response = "activity")
+```
+
+Predictions average populations and feeding regimes equally and exclude individual random intercepts. Intervals use the same coefficient-simulation procedure as the feeding metrics. A date for a zero contrast is not defined.
+
+```{r}
+#| label: tbl-compute-seasonal-activity-sex-metrics
+#| results: asis
+#| tbl-cap: 'Sex-standardised seasonal metrics and male-minus-female contrasts for activity.'
+
+show_seasonal_metrics(report$seasonal_intervals$activity, focal = "sex_all",
+                      kind = "both", response = "activity")
+```
+
+```{r}
+#| label: fig-compute-supfig-seasonal-sex-activity
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
+#| fig-cap: 'Observed versus matched in-sample fitted activity for females and males. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or feeding-regime standardisation, common-cell filtering or confidence ribbon is applied. Because the composition of sampled animals can vary from day to day, these curves are descriptive model-fit checks rather than out-of-sample validation. Female is orange; male is blue.'
 
 print(report$seasonal_sex_supplement$activity)
 ```
 
-**Figure SX. Observed and model-predicted sex-specific annual activity trajectories.**
-Points represent pooled observed animal-day activity medians by sex and day of year. Lines show model predictions standardised equally across populations and feeding regimes. Shading indicates approximate pointwise 95% model-based confidence intervals.
-
 ```{r}
-#| label: fig-seasonal-feeding-activity
+#| label: fig-compute-supfig-seasonal-feeding-activity
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
+#| fig-cap: 'Observed versus matched in-sample fitted activity, grouped by feeding regime. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or sex standardisation or confidence ribbon is applied. These are descriptive model-fit checks, not controlled estimates of a feeding effect or out-of-sample validation. Fed is green; unfed is grey.'
 
 print(report$seasonal_feeding_supplement$activity)
 ```
-
-**Figure SX. Observed and model-predicted annual activity trajectories by supplementary winter-feeding regime.** Points represent descriptive sex-balanced summaries of observed animal-day activity medians. Lines show predictions standardised equally across populations and sexes. Shading indicates approximate pointwise 95% model-based confidence intervals.
