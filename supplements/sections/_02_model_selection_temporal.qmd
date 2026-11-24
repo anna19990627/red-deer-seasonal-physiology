@@ -1,16 +1,8 @@
 ## Temporal candidate models
 
-Five candidate structures were compared for each response: random effects only (M0), annual variation (M1), diel variation (M2), additive annual and diel variation (M3), and their interaction (M4).
-All candidates included population and individual random intercepts.
-Model comparisons use the same observations and weights within each response, not a common data set across both responses.
+Five candidate structures were compared for stationary heart rate and rumen temperature. These ranged from a model containing only population and individual random intercepts (M0) to models describing annual variation (M1), diel variation (M2), additive annual and diel variation (M3), and their interaction (M4). Model selection was performed separately for both physiological responses.
 
 ### Stationary heart rate
-
-#### Candidate-model ranking
-
-Models were fitted using maximum likelihood without AR(1).
-ΔAIC is relative to the lowest-AIC candidate; Akaike weights summarise relative support within this candidate set.
-Residual-deviance reduction is expressed relative to the random-effects-only model (M0).
 
 ```{r}
 #| label: tbl-compute-hr-temporal-selection
@@ -20,28 +12,7 @@ Residual-deviance reduction is expressed relative to the random-effects-only mod
 show_temporal_selection(report$selection$hr)
 ```
 
-#### Targeted comparisons
-
-Comparisons evaluate adding annual variation, diel variation and the annual-by-diel interaction.
-The reported deviance-test p-values are approximate, as calculated by the analysis function.
-Deviance reductions can depend on the order in which terms are introduced.
-
-```{r}
-#| label: tbl-compute-hr-temporal-comparisons
-#| results: asis
-#| tbl-cap: 'Targeted nested-model comparisons for temporal variation in stationary heart rate ($f_{\mathrm{H}}$).'
-
-show_temporal_comparisons(report$selection$hr)
-```
-
-
 ### Rumen temperature
-
-#### Candidate-model ranking
-
-Models were fitted using maximum likelihood without AR(1).
-ΔAIC is relative to the lowest-AIC candidate; Akaike weights summarise relative support within this candidate set.
-Residual-deviance reduction is expressed relative to the random-effects-only model (M0).
 
 ```{r}
 #| label: tbl-compute-tb-temporal-selection
@@ -49,19 +20,4 @@ Residual-deviance reduction is expressed relative to the random-effects-only mod
 #| tbl-cap: 'Model selection for temporal variation in rumen temperature ($T_{\mathrm{b}}$).'
 
 show_temporal_selection(report$selection$tb)
-```
-
-
-#### Targeted comparisons
-
-Comparisons evaluate adding annual variation, diel variation and the annual-by-diel interaction.
-The reported deviance-test p-values are approximate, as calculated by the analysis function.
-Deviance reductions can depend on the order in which terms are introduced.
-
-```{r}
-#| label: tbl-compute-tb-temporal-comparisons
-#| results: asis
-#| tbl-cap: 'Targeted nested-model comparisons for temporal variation in rumen temperature ($T_{\mathrm{b}}$).'
-
-show_temporal_comparisons(report$selection$tb)
 ```

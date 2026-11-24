@@ -80,6 +80,14 @@ prepare_hfi_model_data <- function(dat, response, season) {
 # M0: time and sex only; M1: additional average HFI difference;
 # M2: additional HFI-related deviation from the baseline diel rhythm.
 
+hfi_family <- function(response) {
+  if (response %in% c("HR", "TB")) {
+    mgcv::scat(link = "identity")
+  } else {
+    stats::gaussian(link = "identity")
+  }
+}
+
 fit_hfi_selection <- function(dat, k = 6) {
   
   # Every candidate must use the same response, season and observations.
@@ -127,7 +135,7 @@ fit_hfi_selection <- function(dat, k = 6) {
         formula = model_formula,
         data = dat,
         weights = w,
-        family = stats::gaussian(),
+        family = hfi_family(response),
         knots = list(Hour = c(0, 24)),
         method = "ML"
       )
@@ -141,21 +149,17 @@ fit_hfi_selection <- function(dat, k = 6) {
     M2 = "Sex-adjusted mean and diel-shape HFI effects"
   )
   
-  # Rank by AIC and compare the two nested additions.
+  # Rank candidate models by AIC.
   
-  selection <- rank_gam_candidates(models, labels, "reduction_vs_M0")
+  selection <- rank_gam_candidates(models, labels)
   
-  comparisons <- dplyr::bind_rows(
-    compare_gam_candidates(models, "M0", "M1", "Add mean HFI effect"),
-    compare_gam_candidates(models, "M1", "M2", "Add HFI diel deviation")
-  )
-  
-  best_model_name <- selection$model[1]
+  best_model_name <- selection$model[1L]
   
   return(list(
     selection = selection,
-    comparisons = comparisons,
-    concurvity = mgcv::concurvity(models[[best_model_name]], full = TRUE),
+    concurvity = mgcv::concurvity(
+      models[[best_model_name]], full = TRUE
+    ),
     best_model_name = best_model_name,
     best_model = models[[best_model_name]]
   ))
@@ -286,7 +290,7 @@ fit_hfi_final <- function(
     formula = formula_final,
     data = dat,
     weights = w,
-    family = stats::gaussian(),
+    family = hfi_family(response),
     knots = list(Hour = c(0, 24)),
     method = "fREML",
     discrete = TRUE,
@@ -302,7 +306,7 @@ fit_hfi_final <- function(
     k_season = k_season,
     k_interact = k_interact,
     rho = rho_value,
-    family = "Gaussian identity",
+    family = m_final$family$family,
     specification_status = "k/rho from targets; M2 uses an ordered HFI deviation"
   )
   attr(m_final, "selected_model_id") <- model_id

@@ -49,13 +49,21 @@ show_seasonal_metrics <- function(intervals,
 
   format_interval <- function(estimate, low, high, field, metric_kind) {
     if (!is.finite(estimate)) return("—")
+    
     if (grepl("_doy$", field)) {
       report_labelled_interval(estimate, low, high, report_day)
     } else {
       digits <- if (response == "TB") 3L else 1L
-      metric_unit <- if (response == "activity" && metric_kind == "contrast") {
+      
+      metric_unit <- if (
+        response == "activity" &&
+        (metric_kind == "contrast" || field == "annual_amplitude")
+      ) {
         "percentage points"
-      } else unit
+      } else {
+        unit
+      }
+      
       paste(report_interval(estimate, low, high, digits), metric_unit)
     }
   }

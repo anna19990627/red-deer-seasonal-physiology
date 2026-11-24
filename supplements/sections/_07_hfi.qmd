@@ -1,3 +1,5 @@
+Approximate 95% confidence intervals for diel metrics and high-minus-low HFI contrasts were calculated from 2,000 paired coefficient simulations. Extrema and their clock times were recalculated for each simulated curve, with clock-time intervals calculated on the 24-hour cycle.
+
 ### Stationary Heart Rate
 ```{r}
 #| label: tbl-compute-hfi-hr-models
@@ -20,7 +22,7 @@ show_hfi_validation(hfi_hr_report$validation, hfi_hr_report$models, "hr")
 #| fig-width: 8
 #| fig-height: 4
 #| fig-dpi: 300
-#| fig-cap: 'Stationary heart rate: normal Q–Q plots of AR(1)-adjusted residuals for summer (left) and winter (right). Each panel uses the existing reproducible sample of up to 10,000 finite residuals.'
+#| fig-cap: 'Stationary heart rate: Q–Q plots of deviance residuals against theoretical quantiles under the fitted scaled Student-t distributions for summer (left) and winter (right).'
 
 plot_hfi_qq_pair(hfi_hr_report$models, "Stationary heart rate")
 ```
@@ -28,7 +30,7 @@ plot_hfi_qq_pair(hfi_hr_report$models, "Stationary heart rate")
 ```{r}
 #| label: tbl-compute-hfi-hr-metrics
 #| results: asis
-#| tbl-cap: 'Stationary heart rate: model-derived diel metrics and high-minus-low HFI contrasts, with approximate 95% confidence intervals. Extrema locations are held fixed for uncertainty; clock times have no confidence interval. Values are in bpm.'
+#| tbl-cap: 'Stationary heart rate: model-derived diel metrics and high-minus-low HFI contrasts, with approximate 95% confidence intervals. Values are in bpm.'
 
 show_hfi_metrics(hfi_hr_report$metrics)
 ```
@@ -46,7 +48,7 @@ show_hfi_models(hfi_tb_report$models, "Rumen temperature")
 ```{r}
 #| label: tbl-compute-hfi-tb-validation
 #| results: asis
-#| tbl-cap: 'Rumen temperature: summer/winter model validation, basis checks and concurvity. Lag-1 correlations use consecutive records within retained AR sequences. Residual SD describes fitted-value deciles; — denotes an unavailable check-'
+#| tbl-cap: 'Rumen temperature: summer/winter model validation, basis checks and concurvity. Lag-1 correlations use consecutive records within retained AR sequences. Residual SD describes fitted-value deciles.'
 
 show_hfi_validation(hfi_tb_report$validation, hfi_tb_report$models, "tb")
 ```
@@ -56,7 +58,7 @@ show_hfi_validation(hfi_tb_report$validation, hfi_tb_report$models, "tb")
 #| fig-width: 8
 #| fig-height: 4
 #| fig-dpi: 300
-#| fig-cap: 'Rumen temperature: normal Q–Q plots of AR(1)-adjusted residuals for summer (left) and winter (right). Each panel uses the existing reproducible sample of up to 10,000 finite residuals.'
+#| fig-cap: 'Rumen temperature: Q–Q plots of deviance residuals against theoretical quantiles under the fitted scaled Student-t distributions for summer (left) and winter (right).'
 
 plot_hfi_qq_pair(hfi_tb_report$models, "Rumen temperature")
 ```
@@ -64,7 +66,7 @@ plot_hfi_qq_pair(hfi_tb_report$models, "Rumen temperature")
 ```{r}
 #| label: tbl-compute-hfi-tb-metrics
 #| results: asis
-#| tbl-cap: 'Rumen temperature: model-derived diel metrics and high-minus-low HFI contrasts, with approximate 95% confidence intervals. Extrema locations are held fixed for uncertainty; clock times have no confidence interval. Values are in °C.'
+#| tbl-cap: 'Rumen temperature: model-derived diel metrics and high-minus-low HFI contrasts, with approximate 95% confidence intervals. Values are in °C.'
 
 show_hfi_metrics(hfi_tb_report$metrics)
 ```
@@ -92,7 +94,7 @@ show_hfi_validation(hfi_activity_report$validation, hfi_activity_report$models, 
 #| fig-width: 8
 #| fig-height: 4
 #| fig-dpi: 300
-#| fig-cap: 'Activity: normal Q–Q plots of AR(1)-adjusted residuals for summer (left) and winter (right). Each panel uses the existing reproducible sample of up to 10,000 finite residuals.'
+#| fig-cap: 'Activity: normal Q–Q plots of AR(1)-adjusted residuals for summer (left) and winter (right). Each panel uses a reproducible sample of up to 10,000 finite residuals.'
 
 plot_hfi_qq_pair(hfi_activity_report$models, "Activity")
 ```
@@ -100,7 +102,7 @@ plot_hfi_qq_pair(hfi_activity_report$models, "Activity")
 ```{r}
 #| label: tbl-compute-hfi-activity-metrics
 #| results: asis
-#| tbl-cap: 'Activity: model-derived diel metrics and high-minus-low HFI contrasts, with approximate 95% confidence intervals. Extrema locations are held fixed for uncertainty; clock times have no confidence interval. Activity differences and amplitudes use percentage points.'
+#| tbl-cap: 'Activity: model-derived diel metrics and high-minus-low HFI contrasts, with approximate 95% confidence intervals. Activity differences and amplitudes use percentage points.'
 
 show_hfi_metrics(hfi_activity_report$metrics)
 ```
@@ -112,7 +114,7 @@ show_hfi_metrics(hfi_activity_report$metrics)
 #| fig-height: 10.63
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Adjusted observed summaries and model-standardised diel physiology by HFI class. Activity occupies panels A–B, stationary heart rate C–D, and rumen temperature E–F; summer is left and winter right. Blue denotes Low HFI (≤ 6.6), orange High HFI (> 6.6). Lines average sexes and unique observed season days equally, excluding population/individual random intercepts; ribbons show approximate pointwise 95% confidence intervals. Points subtract fitted population/individual contributions, take medians within animal × HFI class × season day × hour, average animals, then average available season days. They retain observed sex composition and are distinct from the standardised curves. Y-axis scales vary among responses and seasons.'
+#| fig-cap: 'Observed hourly means and model-standardised diel physiology by HFI class. Points show mean observed values within each HFI class and hourly bin. Lines average sexes and represented season days equally, excluding population and individual random intercepts. Ribbons show approximate pointwise 95% confidence intervals. Activity is presented in panels A–B, stationary heart rate C–D and rumen temperature E–F. Summer is shown on the left and winter on the right. Blue denotes Low HFI (≤ 6.6) and orange High HFI (> 6.6). Axis scales vary among responses and seasons.'
 
 stopifnot(!is.null(report$hfi_combined_supplement_figure))
 print(report$hfi_combined_supplement_figure)

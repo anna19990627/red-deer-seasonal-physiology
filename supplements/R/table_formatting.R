@@ -41,6 +41,54 @@ report_labelled_interval <- function(estimate, lower, upper, formatter) {
   ifelse(is.finite(estimate), paste0(formatter(estimate), " (", interval, ")"), "—")
 }
 
+# Avoid displaying negative zero after rounding.
+report_selection_number <- function(x, digits = 2L) {
+  out <- report_number(x, digits)
+  rounded_zero <- is.finite(x) & round(x, digits) == 0
+  
+  out[rounded_zero] <- formatC(
+    0, format = "f", digits = digits
+  )
+  
+  out
+}
+
+# Show which candidate models are compared.
+report_comparison_label <- function(x) {
+  
+  pairs <- c(
+    # Temporal
+    "Add annual rhythm" = "M0 → M1",
+    "Add diel rhythm" = "M0 → M2",
+    "Add temporal interaction" = "M3 → M4",
+    
+    # Seasonal
+    "Feeding main effect" = "M0 → M1",
+    "Feeding-specific annual trajectory" = "M1 → M2",
+    "Sex main effect" = "M0 → M3",
+    "Sex-specific annual trajectory" = "M3 → M4",
+    "Sex effects added to feeding model" = "M2 → M5",
+    "Feeding effects added to sex model" = "M4 → M5",
+    "Population effects added to feeding model" = "M2 → M6",
+    "Population effects added to feeding and sex model" = "M5 → M7",
+    "Sex effects added to feeding and population model" = "M6 → M7",
+    
+    # HFI
+    "Add mean HFI effect" = "M0 → M1",
+    "Add HFI diel deviation" = "M1 → M2"
+  )
+  
+  out <- as.character(x)
+  matched <- !is.na(pairs[out])
+  
+  out[matched] <- paste0(
+    unname(pairs[out[matched]]),
+    ": ",
+    out[matched]
+  )
+  
+  out
+}
 
 # 2. Clock-time formatting -----------------------------------------------------
 # Convert decimal hour to HH:MM on a circular 24-hour clock for report tables.
@@ -72,6 +120,7 @@ readable_model_term <- function(x, model = NULL) {
               "s(season_day)" = "Within-season trend",
               "ti(Hour,doy)" = "Seasonal modulation of the diel rhythm",
               "ti(Hour,season_day)" = "Within-season modulation of the diel rhythm",
+              "ti(season_day,Hour)" = "Within-season modulation of the diel rhythm",
               "s(population)" = "Population (random intercept)", "s(ID)" = "Individual (random intercept)",
               "winter_feedingyes" = "Fed vs unfed – baseline difference",
               "sexm" = "Male vs female – baseline difference",
@@ -127,17 +176,28 @@ hfi_season_rows <- function(results, field) {
 }
 
 # 2. HFI candidate rankings and targeted comparisons --------------------------
-# One output table per Quarto chunk: no headings, comments, or second table
-# emitted inside a single captioned chunk.
 
 show_hfi_ranking <- function(results) {
-  ranking <- hfi_season_rows(results, "selection") |>
-    dplyr::arrange(factor(Season, levels = c("Summer", "Winter")), AIC)
   
-  required <- c("model", "structure", "n", "df", "AIC", "delta_AIC",
-                "Akaike_weight", "residual_deviance", "reduction_vs_M0")
+  ranking <- hfi_season_rows(results, "selection") |>
+    dplyr::arrange(
+      factor(Season, levels = c("Summer", "Winter")),
+      AIC
+    )
+  
+  required <- c(
+    "model", "structure", "n", "df",
+    "AIC", "delta_AIC", "Akaike_weight"
+  )
+  
   missing <- setdiff(required, names(ranking))
-  if (length(missing)) stop("HFI ranking is missing: ", paste(missing, collapse = ", "))
+  
+  if (length(missing)) {
+    stop(
+      "HFI ranking is missing: ",
+      paste(missing, collapse = ", ")
+    )
+  }
   
   x <- ranking |>
     dplyr::transmute(
@@ -148,25 +208,13 @@ show_hfi_ranking <- function(results) {
       df = report_number(df, 2L),
       AIC = report_number(AIC, 1L),
       `ΔAIC` = report_number(delta_AIC, 1L),
-      `Akaike weight` = report_number(Akaike_weight, 3L),
-      `Residual deviance` = report_number(residual_deviance, 1L),
-      `Reduction vs M0 (%)` = report_number(reduction_vs_M0, 2L)
+      `Akaike weight` = report_number(Akaike_weight, 3L)
     )
   
-  report_table(x, align = c("l", "l", "l", rep("r", 7L)))
-}
-
-show_hfi_comparisons <- function(results) {
-  comparisons <- hfi_season_rows(results, "comparisons") |>
-    dplyr::transmute(
-      Season,
-      Comparison = comparison,
-      `df added` = report_number(df_added, 2L),
-      `Deviance reduction` = report_number(deviance_reduction, 1L),
-      `Approximate p-value` = report_p_value(p_value)
-    )
-  
-  report_table(comparisons, align = c("l", "l", "r", "r", "r"))
+  report_table(
+    x,
+    align = c("l", "l", "l", rep("r", 5L))
+  )
 }
 
 # 3. Fitted HFI model summaries -------------------------------------------------

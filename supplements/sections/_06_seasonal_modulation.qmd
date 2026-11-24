@@ -1,6 +1,6 @@
 ### Stationary heart rate
 
-The response is one median of retained hourly values per animal-day, with equal daily weights. The selected structure is refitted using Gaussian fREML with the established annual bases and AR(1) settings. The candidate set and selection procedure are unchanged.
+The response is one median of retained hourly values per animal-day, with equal daily weights. The selected structure is refitted using Gaussian fREML with the established annual bases and AR(1) settings. 
 
 ```{r}
 #| label: tbl-compute-seasonal-hr-model-summary
@@ -35,7 +35,7 @@ Predictions average populations and sexes equally and exclude the individual ran
 ```{r}
 #| label: tbl-compute-seasonal-hr-feeding-metrics
 #| results: asis
-#| tbl-cap: 'Feeding-standardised seasonal metrics and fed-minus-unfed contrasts for stationary heart rate.'
+#| tbl-cap: 'Seasonal metrics and fed-minus-unfed contrasts for stationary heart rate, standardised over sex and population.'
 
 show_seasonal_metrics(report$seasonal_intervals$hr, focal = "feeding_all",
                       kind = "both", response = "HR")
@@ -46,7 +46,7 @@ Predictions average populations and feeding regimes equally and exclude individu
 ```{r}
 #| label: tbl-compute-seasonal-hr-sex-metrics
 #| results: asis
-#| tbl-cap: 'Sex-standardised seasonal metrics and male-minus-female contrasts for stationary heart rate.'
+#| tbl-cap: 'Seasonal metrics and male-minus-female contrasts for stationary heart rate, standardised over feeding regime and population.'
 
 show_seasonal_metrics(report$seasonal_intervals$hr, focal = "sex_all",
                       kind = "both", response = "HR")
@@ -58,7 +58,7 @@ show_seasonal_metrics(report$seasonal_intervals$hr, focal = "sex_all",
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Observed versus matched in-sample fitted stationary heart rate for females and males. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or feeding-regime standardisation, common-cell filtering or confidence ribbon is applied. Because the composition of sampled animals can vary from day to day, these curves are descriptive model-fit checks rather than out-of-sample validation. Female is orange; male is blue.'
+#| fig-cap: 'Observed versus matched in-sample fitted stationary heart rate for females and males. Points show daily means of observed animal-day medians. Lines show mean fitted values for the same records, including individual random intercepts. Female is orange, male is blue.'
 
 print(report$seasonal_sex_supplement$hr)
 ```
@@ -69,7 +69,7 @@ print(report$seasonal_sex_supplement$hr)
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Observed versus matched in-sample fitted stationary heart rate, grouped by feeding regime. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or sex standardisation or confidence ribbon is applied. These are descriptive model-fit checks, not controlled estimates of a feeding effect or out-of-sample validation. Fed is green; unfed is grey.'
+#| fig-cap: 'Observed versus matched in-sample fitted stationary heart rate, grouped by feeding regime. Points show daily means of observed animal-day medians; lines show mean fitted values for the same records, including individual random intercepts. Fed is green, unfed is grey.'
 
 print(report$seasonal_feeding_supplement$hr)
 ```
@@ -101,7 +101,7 @@ show_full_validation(report$seasonal_validation$tb, response = "tb", analysis = 
 #| fig-width: 6
 #| fig-height: 5
 #| fig-align: center
-#| fig-cap: 'Normal Q–Q plot of AR(1)-adjusted residuals for seasonal rumen temperature. A reproducible sample of up to 10,000 finite residuals is displayed.'
+#| fig-cap: 'Q–Q plot of deviance residuals against theoretical quantiles under the fitted scaled Student-t distribution for seasonal rumen temperature.'
 
 plot_model_qq(report$seasonal_models$tb, "Seasonal rumen temperature")
 ```
@@ -111,7 +111,7 @@ Predictions average populations and sexes equally and exclude the individual ran
 ```{r}
 #| label: tbl-compute-seasonal-tb-feeding-metrics
 #| results: asis
-#| tbl-cap: 'Feeding-standardised seasonal metrics and fed-minus-unfed contrasts for rumen temperature.'
+#| tbl-cap: 'Seasonal metrics and fed-minus-unfed contrasts for rumen temperature, standardised over sex and population.'
 
 show_seasonal_metrics(report$seasonal_intervals$tb, focal = "feeding_all",
                       kind = "both", response = "TB")
@@ -122,7 +122,7 @@ Predictions average populations and feeding regimes equally and exclude individu
 ```{r}
 #| label: tbl-compute-seasonal-tb-sex-metrics
 #| results: asis
-#| tbl-cap: 'Sex-standardised seasonal metrics and male-minus-female contrasts for rumen temperature.'
+#| tbl-cap: 'Seasonal metrics and male-minus-female contrasts for rumen temperature, standardised over feeding regime and population.'
 
 show_seasonal_metrics(report$seasonal_intervals$tb, focal = "sex_all",
                       kind = "both", response = "TB")
@@ -134,7 +134,7 @@ show_seasonal_metrics(report$seasonal_intervals$tb, focal = "sex_all",
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Observed versus matched in-sample fitted rumen temperature for females and males. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or feeding-regime standardisation, common-cell filtering or confidence ribbon is applied. Because the composition of sampled animals can vary from day to day, these curves are descriptive model-fit checks rather than out-of-sample validation. Female is orange; male is blue.'
+#| fig-cap: 'Observed versus matched in-sample fitted rumen temperature for females and males. Points show daily means of observed animal-day medians; lines show mean fitted values for the same records, including individual random intercepts. Female is orange, male is blue.'
 
 print(report$seasonal_sex_supplement$tb)
 ```
@@ -145,14 +145,14 @@ print(report$seasonal_sex_supplement$tb)
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| tbl-cap: 'Observed versus matched in-sample fitted rumen temperature, grouped by feeding regime. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or sex standardisation or confidence ribbon is applied. These are descriptive model-fit checks, not controlled estimates of a feeding effect or out-of-sample validation. Fed is green; unfed is grey.'
+#| fig-cap: 'Observed versus matched in-sample fitted rumen temperature, grouped by feeding regime. Points show daily means of observed animal-day medians; lines show mean fitted values for the same records, including individual random intercepts. Fed is green, unfed is grey.'
 
 print(report$seasonal_feeding_supplement$tb)
 ```
 
 ### Activity
 
-The response is one median of retained hourly values per animal-day, with equal daily weights. The selected structure is refitted using Gaussian fREML with the established annual bases and AR(1) settings. The candidate set and selection procedure are unchanged.
+The response is one median of retained hourly values per animal-day, with equal daily weights. The selected model structure was refitted using a scaled Student-t distribution, fREML and an AR(1) correlation structure.
 
 ```{r}
 #| label: tbl-compute-seasonal-activity-model-summary
@@ -187,7 +187,7 @@ Predictions average populations and sexes equally and exclude the individual ran
 ```{r}
 #| label: tbl-compute-seasonal-activity-feeding-metrics
 #| results: asis
-#| tbl-cap: 'Feeding-standardised seasonal metrics and fed-minus-unfed contrasts for activity.'
+#| tbl-cap: 'Seasonal metrics and fed-minus-unfed contrasts for activity, standardised over sex and population.'
 
 show_seasonal_metrics(report$seasonal_intervals$activity, focal = "feeding_all",
                       kind = "both", response = "activity")
@@ -198,7 +198,7 @@ Predictions average populations and feeding regimes equally and exclude individu
 ```{r}
 #| label: tbl-compute-seasonal-activity-sex-metrics
 #| results: asis
-#| tbl-cap: 'Sex-standardised seasonal metrics and male-minus-female contrasts for activity.'
+#| tbl-cap: 'Seasonal metrics and male-minus-female contrasts for activity, standardised over feeding regime and population.'
 
 show_seasonal_metrics(report$seasonal_intervals$activity, focal = "sex_all",
                       kind = "both", response = "activity")
@@ -210,7 +210,7 @@ show_seasonal_metrics(report$seasonal_intervals$activity, focal = "sex_all",
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Observed versus matched in-sample fitted activity for females and males. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or feeding-regime standardisation, common-cell filtering or confidence ribbon is applied. Because the composition of sampled animals can vary from day to day, these curves are descriptive model-fit checks rather than out-of-sample validation. Female is orange; male is blue.'
+#| fig-cap: 'Observed versus matched in-sample fitted activity for females and males.Points show daily means of observed animal-day medians; lines show mean fitted values for the same records, including individual random intercepts. Female is orange, male is blue.'
 
 print(report$seasonal_sex_supplement$activity)
 ```
@@ -221,7 +221,7 @@ print(report$seasonal_sex_supplement$activity)
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Observed versus matched in-sample fitted activity, grouped by feeding regime. Points are daily means of observed animal-day medians, and lines are means of fitted values for exactly the same records, including individual random intercepts. No population or sex standardisation or confidence ribbon is applied. These are descriptive model-fit checks, not controlled estimates of a feeding effect or out-of-sample validation. Fed is green; unfed is grey.'
+#| fig-cap: 'Observed versus matched in-sample fitted activity, grouped by feeding regime. Points show daily means of observed animal-day medians; lines show mean fitted values for the same records, including individual random intercepts. Fed is green, unfed is grey.'
 
 print(report$seasonal_feeding_supplement$activity)
 ```

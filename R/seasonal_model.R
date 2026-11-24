@@ -8,7 +8,7 @@
 
 # 1. Candidate models M0-M7: ML, no AR(1) --------------------------
 
-fit_seasonal_selection <- function(dat, k = 6) {
+fit_seasonal_selection <- function(dat, k = 6,family = stats::gaussian) {
   
   # 1. Check the input data ------------------------------------
   
@@ -117,7 +117,7 @@ fit_seasonal_selection <- function(dat, k = 6) {
       formula = f,
       data = dat,
       weights = dat$w,
-      family = gaussian(),
+      family = family(),
       knots = knots_list,
       method = "ML"
     )
@@ -127,39 +127,16 @@ fit_seasonal_selection <- function(dat, k = 6) {
   
   # 4. Model selection table -----------------------------------
   
-  selection <- rank_gam_candidates(models, labels, "reduction_vs_M0")
+  selection <- rank_gam_candidates(models, labels)
   
   
-  # 5. Targeted model comparisons ------------------------------
-  
-  compare_models <- function(smaller, larger, label) {
-    compare_gam_candidates(models, smaller, larger, label)
-  }
-  
-  comparisons <- dplyr::bind_rows(
-    compare_models("M0", "M1", "Feeding main effect"),
-    compare_models("M1", "M2", "Feeding-specific annual trajectory"),
-    
-    compare_models("M0", "M3", "Sex main effect"),
-    compare_models("M3", "M4", "Sex-specific annual trajectory"),
-    
-    compare_models("M2", "M5", "Sex effects added to feeding model"),
-    compare_models("M4", "M5", "Feeding effects added to sex model"),
-    
-    compare_models("M2", "M6", "Population effects added to feeding model"),
-    compare_models("M5", "M7", "Population effects added to feeding and sex model"),
-    compare_models("M6", "M7", "Sex effects added to feeding and population model")
-  )
-  
-  
-  # 6. Return results ------------------------------------------
+  # 5. Return results ------------------------------------------
   
   # Identify the model with the lowest AIC
   best_model_name <- selection$model[1]
   
   return(list(
     selection = selection,
-    comparisons = comparisons,
     concurvity = mgcv::concurvity(models[[best_model_name]],full = TRUE),
     best_model_name = best_model_name,
     best_model = models[[best_model_name]]
@@ -245,7 +222,8 @@ fit_seasonal_final <- function(
     k_feeding = 12,
     k_sex = 12,
     k_pop = 6,
-    rho_value = 0.7
+    rho_value = 0.7,
+    family = stats::gaussian
 ) {
   
   # 4.1 Check input data ----------------------------------------
@@ -317,7 +295,7 @@ fit_seasonal_final <- function(
     formula = formula_final,
     data = dat,
     weights = w,
-    family = gaussian(),
+    family = family(),
     knots = list(doy = c(0.5, 365.5)),
     method = "fREML",
     discrete = TRUE,

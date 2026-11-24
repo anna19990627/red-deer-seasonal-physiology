@@ -40,6 +40,8 @@ report <- load_report_data(store = "../_targets")
 
 # Supplement II. Model selection
 
+Candidate models were fitted using maximum likelihood (ML) and compared separately for each response and analysis using Akaike's information criterion (AIC). All models within a candidate set used identical observations, weights and response distributions. Lower AIC values indicate stronger relative support, while ΔAIC describes the difference from the best-supported candidate. Akaike weights summarise relative support and sum to one within each candidate set. Model degrees of freedom (df) represent the effective number of parameters used to calculate AIC. The lowest-AIC model structure was selected for final fitting.
+
 {{< include sections/_02_model_selection_temporal.qmd >}}
 
 {{< include sections/_05_model_selection_seasonal_modulation.qmd >}}

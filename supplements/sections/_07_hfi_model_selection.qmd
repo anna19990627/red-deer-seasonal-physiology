@@ -1,26 +1,13 @@
 ## HFI candidate models
 
-Separate summer and winter models compare a baseline diel pattern (M0), an additional mean HFI difference (M1), and HFI-specific diel curves (M2). Every candidate includes a fixed sex adjustment, a within-season smooth and hour × season-day interaction, and population and individual random intercepts. ML/AIC selection determines the final fREML/AR(1) structure. No sex-specific diel smooth is included.
+We fitted Separate summer and winter models for the three responses. The three candidate models represented a shared diel pattern without an HFI effect (M0), an additional difference in mean response between HFI classes (M1), and a model allowing the diel pattern under High HFI to deviate from the Low-HFI reference trajectory (M2). Every candidate includes a fixed sex adjustment, a within-season smooth and hour × season-day interaction, and population and individual random intercepts. ML/AIC selection determines the final fREML/AR(1) structure. No sex-specific diel smooth is included.
 
-```{r}
-#| label: fig-hfi-combined-supplement
-#| echo: false
-#| fig-width: 8.27
-#| fig-height: 10.63
-#| fig-dpi: 300
-#| fig-align: center
-#| fig-cap: 'Adjusted observed summaries and model-standardised diel physiology by HFI class. Activity occupies panels A–B, stationary heart rate C–D, and rumen temperature E–F; summer is left and winter right. Blue denotes Low HFI (≤ 6.6), orange High HFI (> 6.6). Lines average sexes and unique observed season days equally, excluding population/individual random intercepts; ribbons show approximate pointwise 95% confidence intervals. Points subtract fitted population/individual contributions, take medians within animal × HFI class × season day × hour, average animals, then average available season days. They retain observed sex composition and are distinct from the standardised curves. Y-axis scales vary among responses and seasons.'
-
-stopifnot(!is.null(report$hfi_combined_supplement_figure))
-print(report$hfi_combined_supplement_figure)
-```
-
-The pooled comparison in @tbl-compute-hfi-pooled-association uses one record per animal-day with known feeding regime and HFI class, separately by season, from the shared prepared input before response-specific filtering. All available populations contribute to a single 2 × 2 table per season; days are not weighted equally by population or treated as independent replicates. Cramér's V is descriptive, without a hypothesis test. A small value does not establish independence or rule out confounding.
+To assess the relationship between supplementary winter feeding and HFI exposure, we grouped animal-days by feeding regime (fed/unfed) and HFI class (Low/High). For summer and winter separately, we combined observations from all six populations and calculated Cramér’s V from the resulting contingency tables. The association was very weak in both summer (V = 0.024) and winter (V = 0.045), indicating no substantial relationship between feeding regime and HFI class in the pooled dataset (@tbl-compute-hfi-pooled-association).
 
 ```{r}
 #| label: tbl-compute-hfi-pooled-association
 #| results: asis
-#| tbl-cap: "Pooled association between winter-feeding regime and binary HFI class in summer and winter. Cramér's V is calculated from the uncorrected Pearson contingency statistic and the number of eligible animal-days; — denotes insufficient marginal variation."
+#| tbl-cap: "Pooled association between supplementary winter-feeding regime and HFI class in summer and winter, expressed as Cramér’s V. Values close to zero indicate a weak association."
 
 show_hfi_pooled_association(report$hfi_pooled_association)
 ```
@@ -38,8 +25,6 @@ hfi_activity_report <- hfi_response_report(report, "activity")
 
 ### Stationary heart rate
 
-#### Candidate-model ranking
-
 ```{r}
 #| label: tbl-hfi-hr-selection
 #| tbl-cap: "HFI candidate-model ranking for stationary heart rate."
@@ -48,19 +33,7 @@ hfi_activity_report <- hfi_response_report(report, "activity")
 show_hfi_ranking(hfi_hr_report$selection)
 ```
 
-#### Targeted comparisons
-
-```{r}
-#| label: tbl-hfi-hr-comparisons
-#| tbl-cap: "Targeted HFI nested-model comparisons for stationary heart rate."
-#| results: asis
-
-show_hfi_comparisons(hfi_hr_report$selection)
-```
-
 ### Rumen temperature
-
-#### Candidate-model ranking
 
 ```{r}
 #| label: tbl-hfi-tb-selection
@@ -70,19 +43,7 @@ show_hfi_comparisons(hfi_hr_report$selection)
 show_hfi_ranking(hfi_tb_report$selection)
 ```
 
-#### Targeted comparisons
-
-```{r}
-#| label: tbl-hfi-tb-comparisons
-#| tbl-cap: "Targeted HFI nested-model comparisons for rumen temperature."
-#| results: asis
-
-show_hfi_comparisons(hfi_tb_report$selection)
-```
-
 ### Activity
-
-#### Candidate-model ranking
 
 ```{r}
 #| label: tbl-hfi-activity-selection
@@ -90,14 +51,4 @@ show_hfi_comparisons(hfi_tb_report$selection)
 #| results: asis
 
 show_hfi_ranking(hfi_activity_report$selection)
-```
-
-#### Targeted comparisons
-
-```{r}
-#| label: tbl-hfi-activity-comparisons
-#| tbl-cap: "Targeted HFI nested-model comparisons for activity."
-#| results: asis
-
-show_hfi_comparisons(hfi_activity_report$selection)
 ```

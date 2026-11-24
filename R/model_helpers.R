@@ -49,37 +49,32 @@ linear_estimates <- function(X, model, unconditional = TRUE) {
 
 # Rank candidate GAMMs using AIC, with the lowest-AIC model listed first.
 # Akaike weights summaries relative support within the candidate set.
-# Residual-deviance reduction is calculated relative to baseline model M0.
 
-rank_gam_candidates <- function(models, labels, reduction_column) {
-  if (!"M0" %in% names(models)) stop("Candidate ranking requires M0.")
-  
-  base_deviance <- stats::deviance(models$M0)
+rank_gam_candidates <- function(models, labels) {
   
   selection <- tibble::tibble(
     model = names(models),
     structure = unname(labels[names(models)]),
     n = purrr::map_dbl(models, stats::nobs),
-    df = purrr::map_dbl(models, ~ as.numeric(attr(stats::logLik(.x), "df"))),
-    AIC = purrr::map_dbl(models, stats::AIC),
-    residual_deviance = purrr::map_dbl(models, stats::deviance)
-  ) |>
-    dplyr::mutate(
-      delta_AIC = AIC - min(AIC),
-      Akaike_weight = exp(-0.5 * delta_AIC) /
-        sum(exp(-0.5 * delta_AIC))
-    )
+    df = purrr::map_dbl(
+      models,
+      ~ as.numeric(attr(stats::logLik(.x), "df"))
+    ),
+    AIC = purrr::map_dbl(models, stats::AIC)
+  )
   
-  # Model comparisons require finite AIC values and identical sample sizes.
   if (any(!is.finite(selection$AIC)) ||
       length(unique(selection$n)) != 1L) {
     stop("Candidate AIC values must be finite and use the same observations.")
   }
   
-  selection[[reduction_column]] <-
-    100 * (base_deviance - selection$residual_deviance) / base_deviance
-  
-  dplyr::arrange(selection, AIC)
+  selection |>
+    dplyr::mutate(
+      delta_AIC = AIC - min(AIC),
+      Akaike_weight = exp(-0.5 * delta_AIC) /
+        sum(exp(-0.5 * delta_AIC))
+    ) |>
+    dplyr::arrange(AIC)
 }
 
 
@@ -87,13 +82,31 @@ rank_gam_candidates <- function(models, labels, reduction_column) {
 # The results describe the additional model terms, not causal effects.
 
 compare_gam_candidates <- function(models, smaller, larger, label) {
-  a <- stats::anova(models[[smaller]], models[[larger]], test = "Chisq")
+  
+  a <- stats::anova(
+    models[[smaller]],
+    models[[larger]],
+    test = "Chisq"
+  )
+  
+  df_added <- as.numeric(a$Df[2])
+  deviance_reduction <- as.numeric(a$Deviance[2])
+  p_value <- as.numeric(a[["Pr(>Chi)"]][2])
+  
+  # Do not interpret approximate tests when the additional
+  # degrees of freedom or deviance reduction are non-positive.
+  if (!is.finite(df_added) ||
+      !is.finite(deviance_reduction) ||
+      df_added <= 0 ||
+      deviance_reduction <= 0) {
+    p_value <- NA_real_
+  }
   
   tibble::tibble(
     comparison = label,
-    df_added = a$Df[2],
-    deviance_reduction = a$Deviance[2],
-    p_value = a[["Pr(>Chi)"]][2]
+    df_added = df_added,
+    deviance_reduction = deviance_reduction,
+    p_value = p_value
   )
 }
 

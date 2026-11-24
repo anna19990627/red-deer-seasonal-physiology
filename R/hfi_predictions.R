@@ -325,12 +325,12 @@ extract_hfi_metrics <- function(model, prediction) {
   }))
 
   contrasts <- dplyr::bind_rows(
-    one_metric("24-h mean High minus Low", diff$mean, contrast_metric = TRUE),
-    one_metric("Maximum High minus Low", diff$maximum,
+    one_metric("24-h mean difference", diff$mean, contrast_metric = TRUE),
+    one_metric("Maximum hourly difference", diff$maximum,
                diff$max_hour, contrast_metric = TRUE),
-    one_metric("Minimum High minus Low", diff$minimum,
+    one_metric("Minimum hourly difference", diff$minimum,
                diff$min_hour, contrast_metric = TRUE),
-    one_metric("Diel amplitude High minus Low",
+    one_metric("Difference in diel amplitude",
                high$amplitude - low$amplitude, contrast_metric = TRUE)
   )
 
@@ -459,10 +459,10 @@ simulate_hfi_metrics <- function(
   )
 
   contrast_draws <- list(
-    "24-h mean High minus Low" = diff$mean,
-    "Maximum High minus Low" = diff$maximum,
-    "Minimum High minus Low" = diff$minimum,
-    "Diel amplitude High minus Low" = high$amplitude - low$amplitude
+    "24-h mean difference" = diff$mean,
+    "Maximum hourly difference" = diff$maximum,
+    "Minimum hourly difference" = diff$minimum,
+    "Difference in diel amplitude" = high$amplitude - low$amplitude
   )
 
   contrast_hours <- list(

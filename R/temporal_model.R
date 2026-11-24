@@ -100,26 +100,13 @@ fit_temporal_selection <- function(dat, k = 6) {
   
   # Rank the models by AIC (smallest value is preferred).
   
-  selection <- rank_gam_candidates(models, labels, "reduction_vs_RE_only")
-  
-  # Compare selected nested additions as a complement to the AIC ranking.
-  
-  compare_models <- function(smaller, larger, label) {
-    compare_gam_candidates(models, smaller, larger, label)
-  }
-  
-  comparisons <- dplyr::bind_rows(
-    compare_models("M0", "M1", "Add annual rhythm"),
-    compare_models("M0", "M2", "Add diel rhythm"),
-    compare_models("M3", "M4", "Add temporal interaction")
-  )
+  selection <- rank_gam_candidates(models, labels)
   
   # Keep the winner and the comparison tables for downstream targets.
   best_model_name <- selection$model[1]
   
   return(list(
     selection = selection,
-    comparisons = comparisons,
     concurvity = mgcv::concurvity(models[[best_model_name]],full = TRUE),
     best_model_name = best_model_name,
     best_model = models[[best_model_name]]

@@ -212,7 +212,10 @@ seasonal_targets <- list(
   
   tar_target(
     seasonal_tb_selection,
-    fit_seasonal_selection(tb_seasonal)
+    fit_seasonal_selection(
+      tb_seasonal,
+      family = mgcv::scat
+    )
   ),
   
   ## 4.2 Rumen temperature: final and matched no-AR fits ------------------
@@ -226,7 +229,8 @@ seasonal_targets <- list(
       k_feeding = 12,
       k_sex = 12,
       k_pop = 6,
-      rho_value = 0.5
+      rho_value = 0.5,
+      family = mgcv::scat
     )
   ),
   
@@ -239,7 +243,8 @@ seasonal_targets <- list(
       k_feeding = 12,
       k_sex = 12,
       k_pop = 6,
-      rho_value = 0
+      rho_value = 0,
+      family = mgcv::scat
     )
   ),
   

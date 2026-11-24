@@ -1,26 +1,20 @@
-Flat annual trajectories have no unique extremum dates or transition phases; these are reported as unavailable. Non-flat curves retain the predefined chronological maximum-after-minimum and autumn-window definitions. Negative or implausible phase durations require scientific review rather than reinterpretation as biological timing.
-
 ### Stationary heart rate
 
 #### Final model summary
 
-The model uses the selected temporal structure, with population and individual random intercepts, a Gaussian response family and an AR(1) residual structure.
-It was fitted using fast restricted maximum likelihood.
-No sex- or feeding-specific annual effects were included.
-Parametric coefficients, smooth-term statistics and overall fit are reported below; edf denotes effective degrees of freedom.
+The final temporal heart-rate model (M4) includes cyclic annual and diel smooths, their interaction, population and individual random intercepts, and an AR(1) residual structure. Model coefficients and smooth-term statistics are summarized in @tbl-compute-hr-summary.
 
 ```{r}
 #| label: tbl-compute-hr-summary
 #| results: asis
-#| tbl-cap: !expr 'sprintf("Summary of the final temporal GAMM for stationary heart rate. (selected model %s; adjusted R² = %.3f; deviance explained = %.1f%%; n = %s).", report$selection$hr$best_model_name, summary(report$models$hr)$r.sq, 100 * summary(report$models$hr)$dev.expl, report_number(stats::nobs(report$models$hr)))'
+#| tbl-cap: !expr 'sprintf("Summary of the final temporal GAMM for stationary heart rate (selected model %s; adjusted R² = %.3f; deviance explained = %.1f%%; n = %s).", report$selection$hr$best_model_name, summary(report$models$hr)$r.sq, 100 * summary(report$models$hr)$dev.expl, report_number(stats::nobs(report$models$hr)))'
 
 show_model_summary(report$models$hr,"Heart rate", show_fit = FALSE)
 ```
 
 #### Model validation
 
-The minimum k-index is calculated over the temporal smooths.
-Lag-1 correlations use consecutive observations within retained AR(1) sequences.
+The minimum k-index is calculated over the temporal smooths. Lag-1 correlations use consecutive observations within retained AR(1) sequences.
 The residual SD range describes the standard deviation of response-scale residuals within deciles of the fitted values; it is not the standard error of the fitted curve.
 
 ```{r}
@@ -50,7 +44,6 @@ Predictions were averaged equally across the 24-h cycle, excluding population an
 Spring activation, post-peak decline and winter downregulation describe the central 20–80% of the relevant fitted change.
 Approximate 95% intervals were obtained from 2,000 coefficient simulations, recalculating the metrics for each curve.
 Date intervals are shown for individual extrema and the HR autumn shoulder; transition periods show estimated start and end dates.
-Intervals for individual transition boundaries remain available in the stored interval target.
 
 ```{r}
 #| label: tbl-compute-hr-temporal-metrics-table
@@ -69,14 +62,10 @@ show_temporal_metrics(report$intervals$hr, "HR")
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Observed and matched fitted annual variation in stationary heart rate ($f_{\mathrm{H}}$).'
+#| fig-cap: 'Observed and matched fitted annual variation in stationary heart rate ($f_{\mathrm{H}}$). Grey points and black lines show mean observed and fitted values by day of year for the same animal-hour records, respectively. Fitted values retain population and individual random intercepts. Days with at least 18 represented hourly bins are shown.'
 
 print(report$observed_plots$hr)
 ```
-
-Grey points show mean observed values for each day of year, and the black line shows the mean fitted values for the exact same animal-hour records. Matched predictions retain population and individual random intercepts.
-Each animal-hour record contributes equally, with no additional population weighting. Only days of year with at least 18 distinct represented hourly bins across the pooled records are shown.
-This is an in-sample model-fit diagnostic, not independent predictive validation. No confidence ribbon is shown.
 
 ### Rumen temperature
 
@@ -126,7 +115,6 @@ Predictions were averaged equally across the 24-h cycle, excluding population an
 Spring and autumn transitions describe the central 20–80% of the fitted annual amplitude; elevated- and low-temperature phases follow the corresponding transition boundaries.
 Approximate 95% intervals were obtained from 2,000 coefficient simulations, recalculating the metrics for each curve.
 Date intervals are shown for individual extrema; transition periods show estimated start and end dates.
-Intervals for individual transition boundaries remain available in the stored interval target.
 
 ```{r}
 #| label: tbl-tb-temporal-metrics
@@ -144,12 +132,7 @@ show_temporal_metrics(report$intervals$tb, "TB")
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Observed annual values and model-standardised annual variation in rumen temperature ($T_{\mathrm{b}}$).'
+#| fig-cap: 'Observed and matched fitted annual variation in rumen temperature ($T_{\mathrm{b}}$). Grey points and black lines show mean observed and fitted values by day of year for the same animal-hour records, respectively. Fitted values retain population and individual random intercepts. Days with at least 18 represented hourly bins are shown.'
 
 print(report$observed_plots$tb)
 ```
-
-
-Grey points show mean observed values for each day of year, and the black line shows the mean fitted values for the exact same animal-hour records. Matched predictions retain population and individual random intercepts.
-Each animal-hour record contributes equally, with no additional population weighting. Only days of year with at least 18 distinct represented hourly bins across the pooled records are shown.
-This is an in-sample model-fit diagnostic, not independent predictive validation. No confidence ribbon is shown.

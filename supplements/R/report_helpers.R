@@ -87,7 +87,7 @@ load_report_data <- function(store = "../_targets", reader = targets::tar_read_r
   report$overview <- report$overview$population_overview
   for (group in c("selection", "seasonal_selection", "hfi_selection")) {
     report[[group]] <- lapply(report[[group]], function(x) {
-      x[c("selection", "comparisons", "best_model_name")]
+      x[c("selection", "best_model_name")]
     })
   }
   report
@@ -105,7 +105,24 @@ report_number <- function(x, digits = 0L) {
 }
 
 report_p_value <- function(x) {
-  ifelse(is.na(x), "—", trimws(format.pval(x, digits = 3, eps = 0.001)))
+  
+  out <- rep("—", length(x))
+  
+  valid <- is.finite(x) & x >= 0 & x <= 1
+  
+  # Very small p-values
+  small <- valid & x < 0.001
+  out[small] <- "<0.001"
+  
+  # More precision near 0.001
+  medium <- valid & x >= 0.001 & x < 0.01
+  out[medium] <- sprintf("%.4f", x[medium])
+  
+  # Other p-values
+  large <- valid & x >= 0.01
+  out[large] <- sprintf("%.3f", x[large])
+  
+  out
 }
 
 report_day <- function(x) {
@@ -210,11 +227,7 @@ show_support <- function(support, analysis_name) {
 # 4. Candidate-model selection ------------------------------------------------
 
 show_temporal_selection <- function(result) {
-  reduction_column <- if ("reduction_vs_RE_only" %in% names(result$selection)) {
-    "reduction_vs_RE_only"
-  } else {
-    "reduction_vs_M0"
-  }
+  
   x <- result$selection |>
     dplyr::arrange(AIC) |>
     dplyr::transmute(
@@ -224,24 +237,13 @@ show_temporal_selection <- function(result) {
       df = report_number(df, 2),
       AIC = report_number(AIC, 1),
       `ΔAIC` = report_number(delta_AIC, 1),
-      `Akaike weight` = report_number(Akaike_weight, 3),
-      `Residual deviance` = report_number(residual_deviance, 1),
-      `Reduction vs M0 (%)` = report_number(.data[[reduction_column]], 2)
+      `Akaike weight` = report_number(Akaike_weight, 3)
     )
-
-  report_table(x, align = c("l", "l", rep("r", 7)))
-}
-
-show_temporal_comparisons <- function(result) {
-  x <- result$comparisons |>
-    dplyr::transmute(
-      Comparison = comparison,
-      `df added` = report_number(df_added, 2),
-      `Deviance reduction` = report_number(deviance_reduction, 1),
-      `Approximate p-value` = report_p_value(p_value)
-    )
-
-  report_table(x, align = c("l", "r", "r", "r"))
+  
+  report_table(
+    x,
+    align = c("l", "l", rep("r", 5))
+  )
 }
 
 # 5. Final-model summaries ----------------------------------------------------
@@ -378,10 +380,9 @@ show_validation <- function(
   table <- tibble::tibble(
     Diagnostic = c(
       "Observations",
-      "Convergence flag",
       "Adjusted R²",
       "Deviance explained",
-      paste0("Minimum ", analysis, " k-index"),
+      "Minimum k-index",
       "Lag-1 correlation before AR(1)",
       "Lag-1 correlation after AR(1)",
       paste0(
@@ -392,7 +393,6 @@ show_validation <- function(
     
     Result = c(
       report_number(fit$n[1]),
-      if (is.null(fit$converged) || is.na(fit$converged[1])) "Not supplied" else as.character(fit$converged[1]),
       sprintf("%.3f", fit$adjusted_R2[1]),
       sprintf("%.1f%%", 100 * fit$deviance_explained[1]),
       k_text,
@@ -465,7 +465,24 @@ plot_temporal_qq <- function(model, title) {
 }
 
 plot_model_qq <- function(model, title) {
-  plot_temporal_qq(model, title)
+  
+  if (identical(model$family$family, "gaussian")) {
+    
+    plot_temporal_qq(model, title)
+    
+  } else {
+    
+    set.seed(123)
+    
+    mgcv::qq.gam(
+      model,
+      rep = 0,
+      type = "deviance",
+      main = title,
+      pch = 16,
+      cex = 0.35
+    )
+  }
 }
 
 # 7. Annual metric tables with model-based 95% intervals -----------------------
@@ -481,7 +498,7 @@ show_temporal_metrics <- function(ci, response = c("HR", "TB")) {
       ),
       Metric = c(
         "Annual minimum", "Spring maximum", "Annual amplitude",
-        "Reduction from maximum", "Spring activation (20–80%)",
+        "Annual reduction from maximum to minimum", "Spring activation (20–80%)",
         "Post-peak decline (20–80%)", "Autumn shoulder",
         "Winter downregulation (20–80%)"
       ),
@@ -678,3 +695,4 @@ show_temporal_diel_metrics <- function(
     align = c("l", "r", "l", "l")
   )
 }
+

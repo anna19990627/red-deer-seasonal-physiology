@@ -1,12 +1,8 @@
 ## Seasonal candidate models
 
-Within each response, the unchanged M0–M7 candidates are compared by AIC using maximum likelihood without AR(1), with initial basis dimensions of k = 6. The lowest-AIC structure determines the final response-specific fit. Candidate comparisons use identical response-specific observations and weights; they are not comparisons across responses.
-
-Candidates range from the baseline annual rhythm and individual random intercept to feeding-, sex- and population-associated mean and annual-shape terms. Ordered-factor by-smooths express deviations from the reference groups. Targeted deviance-test p-values are approximate.
+Eight candidate structures (M0–M7) were compared separately for stationary heart rate, rumen temperature and activity. Starting from a common annual trajectory and individual random intercept, the models progressively included feeding-, sex- and population-associated differences in mean levels and seasonal trajectories. Group-specific annual patterns were represented using ordered-factor smooths, allowing seasonal deviations from the corresponding reference trajectory. The most comprehensive model (M7) included feeding, sex and population effects on annual patterns.
 
 ### Stationary heart rate
-#### Candidate-model ranking
-AIC, ΔAIC and Akaike weights describe support within the candidate set; residual-deviance reduction is relative to M0.
 
 ```{r}
 #| label: tbl-compute-hr-seasonal-selection
@@ -16,20 +12,7 @@ AIC, ΔAIC and Akaike weights describe support within the candidate set; residua
 show_temporal_selection(report$seasonal_selection$hr)
 ```
 
-#### Targeted comparisons
-Tests evaluate the specified nested additions; deviance reductions depend on the comparison and do not establish causal effects.
-
-```{r}
-#| label: tbl-compute-hr-seasonal-comparisons
-#| results: asis
-#| tbl-cap: 'Targeted comparisons for seasonal stationary heart rate.'
-
-show_temporal_comparisons(report$seasonal_selection$hr)
-```
-
 ### Rumen temperature
-#### Candidate-model ranking
-AIC, ΔAIC and Akaike weights describe support within the candidate set; residual-deviance reduction is relative to M0.
 
 ```{r}
 #| label: tbl-compute-tb-seasonal-selection
@@ -39,20 +22,7 @@ AIC, ΔAIC and Akaike weights describe support within the candidate set; residua
 show_temporal_selection(report$seasonal_selection$tb)
 ```
 
-#### Targeted comparisons
-Tests evaluate the specified nested additions; deviance reductions depend on the comparison and do not establish causal effects.
-
-```{r}
-#| label: tbl-compute-tb-seasonal-comparisons
-#| results: asis
-#| tbl-cap: 'Targeted comparisons for seasonal rumen temperature.'
-
-show_temporal_comparisons(report$seasonal_selection$tb)
-```
-
 ### Activity
-#### Candidate-model ranking
-AIC, ΔAIC and Akaike weights describe support within the candidate set; residual-deviance reduction is relative to M0.
 
 ```{r}
 #| label: tbl-compute-activity-seasonal-selection
@@ -60,15 +30,4 @@ AIC, ΔAIC and Akaike weights describe support within the candidate set; residua
 #| tbl-cap: 'Seasonal candidate-model ranking for activity.'
 
 show_temporal_selection(report$seasonal_selection$activity)
-```
-
-#### Targeted comparisons
-Tests evaluate the specified nested additions; deviance reductions depend on the comparison and do not establish causal effects.
-
-```{r}
-#| label: tbl-compute-activity-seasonal-comparisons
-#| results: asis
-#| tbl-cap: 'Targeted comparisons for seasonal activity.'
-
-show_temporal_comparisons(report$seasonal_selection$activity)
 ```
