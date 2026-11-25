@@ -1,6 +1,6 @@
 ## Seasonal candidate models
 
-Eight candidate structures (M0–M7) were compared separately for stationary heart rate, rumen temperature and activity. Starting from a common annual trajectory and individual random intercept, the models progressively included feeding-, sex- and population-associated differences in mean levels and seasonal trajectories. Group-specific annual patterns were represented using ordered-factor smooths, allowing seasonal deviations from the corresponding reference trajectory. The most comprehensive model (M7) included feeding, sex and population effects on annual patterns.
+Eight candidate structures (M0–M7) were compared separately for $f_{\mathrm{H}}$, $T_{\mathrm{b}}$ and activity. Starting from a common annual trajectory and individual random intercept, the models progressively included feeding-, sex- and population-associated differences in mean levels and seasonal trajectories. Group-specific annual patterns were represented using ordered-factor smooths, allowing seasonal deviations from the corresponding reference trajectory. The most comprehensive model (M7) included feeding, sex and population effects on annual patterns.
 
 ### Stationary heart rate
 

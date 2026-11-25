@@ -114,7 +114,7 @@ population_display_name <- function(x) {
 readable_model_term <- function(x, model = NULL) {
   reference <- if (!is.null(model$xlevels$population)) model$xlevels$population[1] else "raetikon"
   reference <- population_display_name(reference)
-  labels <- c("(Intercept)" = "Intercept (reference groups)",
+  labels <- c("(Intercept)" = "Intercept",
               "(para)" = "Parametric terms", "para" = "Parametric terms",
               "s(doy)" = "Annual rhythm", "s(Hour)" = "Diel rhythm",
               "s(season_day)" = "Within-season trend",

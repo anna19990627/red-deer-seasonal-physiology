@@ -466,8 +466,8 @@ simulate_hfi_metrics <- function(
   )
 
   contrast_hours <- list(
-    "Maximum High minus Low" = diff$max_hour,
-    "Minimum High minus Low" = diff$min_hour
+    "Maximum hourly difference" = diff$max_hour,
+    "Minimum hourly difference" = diff$min_hour
   )
 
   # Add simulation SD and percentile intervals, estimate column or 
@@ -497,7 +497,12 @@ simulate_hfi_metrics <- function(
       rows$n_draws[i] <- n_draws
       rows$uncertainty[i] <- "Coefficient simulation; extrema reselected per draw"
 
-      if (!is.null(hours_drawn) && is.finite(rows$hour[i])) {
+      if (is.finite(rows$hour[i])) {
+        
+        if (length(hours_drawn) != n_draws ||
+            any(!is.finite(hours_drawn))) {
+          stop("Missing or invalid simulated clock times: ", metric)
+        }
         clock_ci <- hfi_clock_interval(hours_drawn, rows$hour[i])
         rows$hour_lower_95[i] <- clock_ci[1L]
         rows$hour_upper_95[i] <- clock_ci[2L]

@@ -5,7 +5,7 @@
 # Draw feeding-, sex- and population-specific annual physiology figures,
 # supplementary observed-data overlays and manuscript annotations.
 # Standardised predictions and intervals come from seasonal_predictions.R;
-# descriptive observation points come from seasonal_observations.R.
+# model-adjusted observation points come from seasonal_observations.R.
 
 # 1. Shared plot appearance and calendar helpers -------------------------------
 
@@ -161,17 +161,25 @@ plot_seasonal_annual <- function(
     ggplot2::labs(
       x = "Month", y = y_label, colour = NULL, fill = NULL
     ) +
-    seasonal_plot_theme() +
-    
-    ggplot2::guides(fill = "none")
+    seasonal_plot_theme() 
   
   if (focal %in% c("feeding", "feeding_all", "feeding_raetikon")) {
     
     feeding_colours <- c(Unfed = "#999999", Fed = "#009E73")
     
     p <- p +
-      ggplot2::scale_colour_manual(values = feeding_colours) +
-      ggplot2::scale_fill_manual(values = feeding_colours)
+      ggplot2::scale_colour_manual(
+        values = feeding_colours,
+        limits = names(feeding_colours),
+        breaks = names(feeding_colours),
+        name = NULL
+      ) +
+      ggplot2::scale_fill_manual(
+        values = feeding_colours,
+        limits = names(feeding_colours),
+        breaks = names(feeding_colours),
+        name = NULL
+      )
   }
   
   if (focal %in% c("sex", "sex_all")) {
@@ -233,178 +241,63 @@ plot_seasonal_contrast <- function(
 }
 
 
-# 4. Feeding-regime minima annotations -----------------------------------------
-# Locate annual minima on the already fitted all-population feeding curves.
+# 4. Shared annual-curve annotation data ---------------------------------------
+# Feeding and sex annotations use the same label format, offsets and validation.
+# dx = horizontal displacement in days; dy = fraction of the prediction range.
+# Adjust the dx/dy values in the annotation() calls below to move individual labels.
 
-feeding_minimum_annotations <- function(
+seasonal_annotation_data <- function(
     annual,
-    response = c("HR", "TB"),
-    offsets = NULL
+    focal = c("feeding_all", "sex_all"),
+    response = c("HR", "TB")
 ) {
   
+  focal <- match.arg(focal)
   response <- match.arg(response)
   
-  required <- c("focal", "series_id", "doy", "fit", "lower", "upper")
+  required <- c("focal", "series_id", "group", "doy", "fit", "lower", "upper")
   missing <- setdiff(required, names(annual$curves))
   
   if (length(missing) > 0L) {
     stop("Missing annual curve columns: ", paste(missing, collapse = ", "))
   }
   
-  d <- annual$curves[
-    annual$curves$focal == "feeding_all", , drop = FALSE
-  ]
+  curves <- annual$curves |>
+    dplyr::filter(.data$focal == .env$focal)
   
-  if (nrow(d) == 0L || any(!is.finite(d$fit))) {
-    stop("No finite all-population feeding curves.")
+  if (nrow(curves) == 0L) {
+    stop("No annual curves for focal = ", focal)
   }
   
-  # Use confidence bounds for the display range; retain a safe fallback.
-  span <- diff(range(c(d$lower, d$upper), finite = TRUE))
-  
-  if (!is.finite(span) || span <= 0) {
-    span <- max(0.1, 0.05 * max(abs(d$fit)))
-  }
-  
-  # For each group: c(horizontal offset in days, vertical fraction of span).
-  if (is.null(offsets)) {
-    offsets <- list(no = c(-38, 0.18), yes = c(38, 0.32))
-  }
-  
-  for (id in c("no", "yes")) {
-    if (length(offsets[[id]]) != 2L ||
-        any(!is.finite(offsets[[id]]))) {
-      stop("Provide finite horizontal/day and vertical/span offsets for no and yes.")
-    }
-  }
-  
-  anchors <- lapply(c("no", "yes"), function(id) {
+  get_curve <- function(id) {
+    curve <- curves |>
+      dplyr::filter(.data$series_id == .env$id) |>
+      dplyr::arrange(doy)
     
-    curve <- d[d$series_id == id, , drop = FALSE]
-    curve <- curve[order(curve$doy), , drop = FALSE]
-    
-    if (!identical(as.integer(curve$doy), 1:365)) {
-      stop("Expected one complete 365-day curve per feeding regime.")
+    if (!identical(as.integer(curve$doy), 1:365) ||
+        any(!is.finite(curve$fit))) {
+      stop("Expected one complete, finite 365-day curve for ", focal, ": ", id)
     }
     
-    # Earliest day wins when several calendar days share the same minimum.
-    i <- which.min(curve$fit)
-    group <- if (id == "yes") "Fed" else "Unfed"
-    
-    tibble::tibble(
-      group = group,
-      series_id = id,
-      doy = curve$doy[i],
-      value = curve$fit[i],
-      label = paste0(
-        group, " annual minimum\n",
-        seasonal_format_value(curve$fit[i], response), " · ",
-        seasonal_format_day(curve$doy[i])
-      ),
-      label_x = pmax(32, pmin(333, curve$doy[i] + offsets[[id]][1])),
-      label_y = curve$fit[i] + offsets[[id]][2] * span
-    )
-  })
-  
-  anchors <- dplyr::bind_rows(anchors)
-  
-  # Separate close labels deterministically; anchors stay at the true minima.
-  if (abs(diff(anchors$label_x)) < 70) {
-    centre <- pmax(80, pmin(285, mean(anchors$label_x)))
-    anchors$label_x <- centre + c(-45, 45)
+    curve
   }
   
-  anchors
-}
-
-add_seasonal_feeding_minima <- function(
-    plot, annual, response, offsets = NULL
-) {
-  
-  anchors <- feeding_minimum_annotations(annual, response, offsets)
-  
-  plot +
-    ggplot2::geom_segment(
-      data = anchors,
-      ggplot2::aes(
-        x = doy, y = value, xend = label_x, yend = label_y
-      ),
-      inherit.aes = FALSE,
-      colour = "grey45",
-      linewidth = 0.35
-    ) +
-    ggplot2::geom_point(
-      data = anchors,
-      ggplot2::aes(x = doy, y = value, colour = group),
-      inherit.aes = FALSE,
-      size = 2.5,
-      show.legend = FALSE
-    ) +
-    ggplot2::geom_label(
-      data = anchors,
-      ggplot2::aes(x = label_x, y = label_y, label = label),
-      inherit.aes = FALSE,
-      fill = "white",
-      colour = "black",
-      linewidth = 0,
-      alpha = 0.95,
-      size = 2.9,
-      lineheight = 0.95,
-      label.padding = grid::unit(0.06, "lines")
-    ) +
-    ggplot2::coord_cartesian(clip = "off") +
-    ggplot2::theme(
-      plot.margin = ggplot2::margin(14, 20, 10, 10)
-    )
-}
-
-
-# 5. Sex-specific seasonal annotations -----------------------------------------
-# Biological extrema and seasonal turning points follow the original windows.
-
-seasonal_sex_annotation_data <- function(
-    result, response = c("HR", "TB")
-) {
-  
-  response <- match.arg(response)
-  
-  curves <- result$annual$curves |>
-    dplyr::filter(.data$focal == "sex_all")
-  
-  female <- curves |>
-    dplyr::filter(.data$series_id == "f") |>
-    dplyr::arrange(doy)
-  
-  male <- curves |>
-    dplyr::filter(.data$series_id == "m") |>
-    dplyr::arrange(doy)
-  
-  if (!identical(as.integer(female$doy), 1:365) ||
-      !identical(as.integer(male$doy), 1:365) ||
-      any(!is.finite(c(female$fit, male$fit)))) {
-    stop("Expected 365 finite female and male annual predictions.")
-  }
-  
+  # Use the prediction interval range as the vertical displacement scale.
   y_span <- diff(range(c(curves$lower, curves$upper), finite = TRUE))
   
   if (!is.finite(y_span) || y_span <= 0) {
-    y_span <- max(0.1, 0.05 * max(abs(c(female$fit, male$fit))))
+    y_span <- max(0.1, 0.05 * max(abs(curves$fit), na.rm = TRUE))
   }
   
-  # Restrict selected local features to the same biologically defined windows.
-  pick_extremum <- function(dat, start, end, type = "min") {
+  # Restrict selected local features to their original calendar windows.
+  pick_extremum <- function(dat, start, end, type = c("min", "max")) {
+    type <- match.arg(type)
     
-    first_day <- as.integer(
-      as.Date(start) - as.Date("2001-01-01")
-    ) + 1L
-    
-    last_day <- as.integer(
-      as.Date(end) - as.Date("2001-01-01")
-    ) + 1L
-    
+    first_day <- as.integer(as.Date(start) - as.Date("2001-01-01")) + 1L
+    last_day <- as.integer(as.Date(end) - as.Date("2001-01-01")) + 1L
     idx <- which(dat$doy >= first_day & dat$doy <= last_day)
     
-    if (length(idx) == 0L) {
+    if (!length(idx)) {
       stop("No predictions within the specified seasonal window.")
     }
     
@@ -415,8 +308,8 @@ seasonal_sex_annotation_data <- function(
     }
   }
   
+  # Build one label, using the same value/date formatting for both comparisons.
   annotation <- function(dat, i, title, dx, dy, extra = NULL) {
-    
     label <- paste0(
       title, "\n",
       seasonal_format_value(dat$fit[i], response), " · ",
@@ -429,6 +322,7 @@ seasonal_sex_annotation_data <- function(
     
     tibble::tibble(
       group = as.character(dat$group[i]),
+      series_id = as.character(dat$series_id[i]),
       doy = dat$doy[i],
       value = dat$fit[i],
       label = label,
@@ -437,90 +331,125 @@ seasonal_sex_annotation_data <- function(
     )
   }
   
-  if (response == "HR") {
+  # 4.1 Feeding annotations: annual extrema of both feeding regimes ----------
+  
+  if (focal == "feeding_all") {
     
-    # Annual peaks plus female autumn shoulder and male rut-associated features.
-    female_peak <- which.max(female$fit)
-    male_peak <- which.max(male$fit)
-    
-    female_shoulder <- pick_extremum(
-      female, "2001-08-20", "2001-10-15", "max"
-    )
-    
-    male_dip <- pick_extremum(
-      male, "2001-09-01", "2001-10-10", "min"
-    )
-    
-    male_post_peak <- pick_extremum(
-      male, "2001-10-11", "2001-11-15", "max"
-    )
-    
-    recovery <- male$fit[male_post_peak] - male$fit[male_dip]
+    unfed <- get_curve("no")
+    fed <- get_curve("yes")
     
     annotations <- dplyr::bind_rows(
       annotation(
-        female, female_peak, "Female annual peak", dx = -35, dy = 0.16
+        unfed, which.min(unfed$fit), "Unfed annual minimum",
+        dx = 100, dy = 0.15
       ),
       annotation(
-        female, female_shoulder, "Female autumn shoulder",
-        dx = 5, dy = 0.20
+        fed, which.min(fed$fit), "Fed annual minimum",
+        dx = 110, dy = 0.35
       ),
       annotation(
-        male, male_peak, "Male annual peak", dx = 50, dy = 0.10
+        unfed, which.max(unfed$fit), "Unfed annual maximum",
+        dx = -50, dy = 0.12
       ),
       annotation(
-        male, male_dip, "Male rut-associated dip",
-        dx = -38, dy = -0.15
-      ),
-      annotation(
-        male, male_post_peak, "Male post-rut peak",
-        dx = 38, dy = 0.20,
-        extra = sprintf("Recovery: +%.1f bpm", recovery)
+        fed, which.max(fed$fit), "Fed annual maximum",
+        dx = 50, dy = 0.12
       )
     )
     
   } else {
     
-    # Annual extrema and male decline from the summer maximum to autumn low.
-    female_min <- which.min(female$fit)
-    female_max <- which.max(female$fit)
-    male_min <- which.min(male$fit)
-    male_max <- which.max(male$fit)
+    female <- get_curve("f")
+    male <- get_curve("m")
     
-    male_summer_peak <- pick_extremum(
-      male, "2001-06-01", "2001-08-15", "max"
-    )
+    # 4.2 Sex annotations: retain the original HR and TB features ----------
     
-    male_autumn_low <- pick_extremum(
-      male, "2001-09-01", "2001-10-15", "min"
-    )
-    
-    male_drop <- male$fit[male_summer_peak] - male$fit[male_autumn_low]
-    
-    annotations <- dplyr::bind_rows(
-      annotation(
-        female, female_min, "Female annual minimum",
-        dx = 20, dy = 0.48
-      ),
-      annotation(
-        male, male_min, "Male annual minimum", dx = 35, dy = -0.13
-      ),
-      annotation(
-        female, female_max, "Female annual maximum",
-        dx = 85, dy = 0.18
-      ),
-      annotation(
-        male, male_max, "Male annual maximum", dx = -42, dy = 0.17
-      ),
-      annotation(
-        male, male_autumn_low, "Male autumn decline",
-        dx = -15, dy = -0.20,
-        extra = sprintf("Drop from summer: %.3f °C", male_drop)
+    if (response == "HR") {
+      
+      # Annual peaks plus female autumn shoulder and male rut-associated features.
+      female_peak <- which.max(female$fit)
+      male_peak <- which.max(male$fit)
+      
+      female_shoulder <- pick_extremum(
+        female, "2001-08-20", "2001-10-15", "max"
       )
-    )
+      
+      male_dip <- pick_extremum(
+        male, "2001-09-01", "2001-10-10", "min"
+      )
+      
+      male_post_peak <- pick_extremum(
+        male, "2001-10-11", "2001-11-15", "max"
+      )
+      
+      recovery <- male$fit[male_post_peak] - male$fit[male_dip]
+      
+      annotations <- dplyr::bind_rows(
+        annotation(
+          female, female_peak, "Female annual peak", dx = -35, dy = 0.16
+        ),
+        annotation(
+          female, female_shoulder, "Female autumn shoulder",
+          dx = 5, dy = 0.20
+        ),
+        annotation(
+          male, male_peak, "Male annual peak", dx = 50, dy = 0.10
+        ),
+        annotation(
+          male, male_dip, "Male rut-associated dip",
+          dx = -38, dy = -0.15
+        ),
+        annotation(
+          male, male_post_peak, "Male post-rut peak",
+          dx = 38, dy = 0.20,
+          extra = sprintf("Recovery: +%.1f bpm", recovery)
+        )
+      )
+      
+    } else {
+      
+      # Annual extrema and male decline from the summer maximum to autumn low.
+      female_min <- which.min(female$fit)
+      female_max <- which.max(female$fit)
+      male_min <- which.min(male$fit)
+      male_max <- which.max(male$fit)
+      
+      male_summer_peak <- pick_extremum(
+        male, "2001-06-01", "2001-08-15", "max"
+      )
+      
+      male_autumn_low <- pick_extremum(
+        male, "2001-09-01", "2001-10-15", "min"
+      )
+      
+      male_drop <- male$fit[male_summer_peak] - male$fit[male_autumn_low]
+      
+      annotations <- dplyr::bind_rows(
+        annotation(
+          female, female_min, "Female annual minimum",
+          dx = 20, dy = 0.48
+        ),
+        annotation(
+          male, male_min, "Male annual minimum", dx = 35, dy = -0.13
+        ),
+        annotation(
+          female, female_max, "Female annual maximum",
+          dx = 85, dy = 0.18
+        ),
+        annotation(
+          male, male_max, "Male annual maximum", dx = -42, dy = 0.17
+        ),
+        annotation(
+          male, male_autumn_low, "Male autumn decline",
+          dx = -15, dy = -0.20,
+          extra = sprintf("Drop from summer: %.3f °C", male_drop)
+        )
+      )
+    }
   }
   
-  # dx = horizontal days; dy = fraction of the overall prediction range.
+  # Shared label coordinates. There is no automatic separation of labels:
+  # their displacement is controlled by dx and dy, with a calendar boundary guard.
   annotations |>
     dplyr::mutate(
       label_x = pmax(15, pmin(350, doy + dx)),
@@ -528,11 +457,16 @@ seasonal_sex_annotation_data <- function(
     )
 }
 
-add_seasonal_sex_annotations <- function(
-    plot, result, response = c("HR", "TB")
+
+# 5. Shared annotation drawing layers ----------------------------------------
+
+add_seasonal_annotations <- function(
+    plot, annual, focal, response
 ) {
   
-  annotations <- seasonal_sex_annotation_data(result, response)
+  annotations <- seasonal_annotation_data(
+    annual = annual, focal = focal, response = response
+  )
   
   plot +
     ggplot2::geom_segment(
@@ -574,8 +508,7 @@ add_seasonal_sex_annotations <- function(
 
 make_seasonal_annual_figure <- function(
     hr_metrics, tb_metrics,
-    focal = "feeding",
-    feeding_label_offsets = NULL
+    focal = "feeding"
 ) {
   
   hr <- plot_seasonal_annual(
@@ -586,26 +519,17 @@ make_seasonal_annual_figure <- function(
     tb_metrics$annual, focal, "Rumen temperature (°C)"
   ) + ggplot2::labs(tag = "b")
   
-  # Only the standardised feeding and sex plots receive these labels.
-  if (focal == "feeding_all") {
+  # Both standardised comparisons use the same annotation function.
+  if (focal %in% c("feeding_all", "sex_all")) {
     
-    hr <- add_seasonal_feeding_minima(
-      hr, hr_metrics$annual, "HR", offsets = feeding_label_offsets
+    hr <- add_seasonal_annotations(
+      plot = hr, annual = hr_metrics$annual,
+      focal = focal, response = "HR"
     )
     
-    tb <- add_seasonal_feeding_minima(
-      tb, tb_metrics$annual, "TB", offsets = feeding_label_offsets
-    )
-  }
-  
-  if (focal == "sex_all") {
-    
-    hr <- add_seasonal_sex_annotations(
-      plot = hr, result = hr_metrics, response = "HR"
-    )
-    
-    tb <- add_seasonal_sex_annotations(
-      plot = tb, result = tb_metrics, response = "TB"
+    tb <- add_seasonal_annotations(
+      plot = tb, annual = tb_metrics$annual,
+      focal = focal, response = "TB"
     )
   }
   
@@ -668,41 +592,22 @@ save_seasonal_annual_figure <- function(
 }
 
 
-# 8. Observed data with model-standardised annual curves -----------------------
-# Points describe measured animal-day medians, without population balancing.
-# Lines and confidence ribbons are the existing standardised GAMM predictions,
+# 8. Model-adjusted observations with standardised annual curves -----------------------
 
 plot_seasonal_standardised_supplement <- function(
     dat,
+    model,
     annual,
     focal = c("feeding_all", "feeding_raetikon", "sex_all"),
     y_label = "Heart rate (bpm)"
 ) {
   
   focal <- match.arg(focal)
-  
-  # Verify that the annual prediction result contains the requested curves.
-  if (is.null(annual$curves) ||
-      !any(annual$curves$focal == focal)) {
-    stop("No model-standardised predictions for focal = ", focal)
-  }
-  
-  # The Rätikon observation subset must match the population used for
-  # the modelled feeding curves. Otherwise use all observed populations.
-  reference_population <- if (focal == "feeding_raetikon") {
-    annual$reference$population
-  } else {
-    "raetikon"
-  }
-  
-  observed <- summarise_seasonal_observations(
-    dat = dat,
-    focal = focal,
-    reference_population = reference_population
+
+  observed <- prepare_seasonal_plot_observations(
+    dat = dat, model = model, annual = annual, focal = focal
   )
-  
-  # Reuse the smooth modelled curves, pointwise 95% ribbons and palette from
-  # the main annual figure; add only transparent observed background points.
+
   plot_seasonal_annual(
     annual = annual,
     focal = focal,
@@ -711,7 +616,9 @@ plot_seasonal_standardised_supplement <- function(
   ) +
     ggplot2::theme(
       axis.title = ggplot2::element_text(size = 13),
-      axis.text = ggplot2::element_text(size = 11, colour = "black")
+      axis.text = ggplot2::element_text(
+        size = 11, colour = "black"
+      )
     )
 }
 

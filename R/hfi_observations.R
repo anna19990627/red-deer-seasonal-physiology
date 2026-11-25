@@ -4,12 +4,13 @@
 # Input: prepared hourly HFI datasets and the shared model_input.
 # Summarise observed diel values for the supplementary prediction overlays.
 # Describe HFI coverage and its pooled association with winter feeding.
-# Observations are descriptive means: one measurement contributes one record.
+# Plot points are model-adjusted hourly summaries; coverage checks remain descriptive.
 
-# 1. Descriptive observed HFI diel profiles -----------------------------------
-# Bin actual animal-hour measurements by HFI class and clock hour.
+# 1. Model-adjusted HFI diel profiles -----------------------------------
+# Aggregate response-scale residuals by HFI class and clock hour, then add
+# the standardised prediction at the hourly midpoint.
 
-prepare_hfi_plot_observations <- function(dat) {
+prepare_hfi_plot_observations <- function(dat, model, prediction) {
   
   # Expect the already-prepared data for exactly one response and season.
   
@@ -38,11 +39,36 @@ prepare_hfi_plot_observations <- function(dat) {
     stop("HFI observations must contain valid records for one response/season.")
   }
   
+  if (!identical(response, prediction$settings$response) ||
+      !identical(season, prediction$settings$season)) {
+    stop("HFI observations do not match the prediction response/season.")
+  }
+
+  aggregate_obs <- if (model$family$family == "gaussian") {
+    mean
+  } else {
+    stats::median
+  }
+
+  # Predict at the actual recorded hours, before assigning hourly bins.
+  dat$conditional_fit <- stats::predict(
+    model, newdata = dat, type = "response",
+    discrete = FALSE, block.size = 5000L
+  )
+
+  curves <- prediction$predictions |>
+    dplyr::select(Hour, HFI_class, standardised_fit = fit)
+
+  if (anyDuplicated(curves[c("Hour", "HFI_class")])) {
+    stop("Duplicate HFI prediction hours/classes.")
+  }
+
   # Use the midpoint of each hourly bin, like the temporal observations.
   # Every recorded animal-hour contributes equally within its HFI class/hour.
   
-  dat |>
+  observed <- dat |>
     dplyr::mutate(
+      residual = y - conditional_fit,
       hour_bin = as.integer(floor(Hour)),
       Hour = hour_bin + 0.5,
       HFI_class = factor(
@@ -51,18 +77,23 @@ prepare_hfi_plot_observations <- function(dat) {
     ) |>
     dplyr::group_by(HFI_class, Hour) |>
     dplyr::summarise(
-      y_obs = mean(y),
+      residual = aggregate_obs(residual),
       n_records = dplyr::n(),
       n_animals = dplyr::n_distinct(population, ID),
       n_animal_days = dplyr::n_distinct(population, ID, date),
       .groups = "drop"
     ) |>
+    dplyr::left_join(curves, by = c("Hour", "HFI_class")) |>
     dplyr::mutate(
+      y_obs = standardised_fit + residual,
       response = response,
       season = season,
       .before = 1L
     ) |>
     dplyr::arrange(HFI_class, Hour)
+
+  stopifnot(nrow(observed) > 0L, all(is.finite(observed$y_obs)))
+  observed
 }
 
 # 2. Simple HFI sampling coverage ----------------------------------------------

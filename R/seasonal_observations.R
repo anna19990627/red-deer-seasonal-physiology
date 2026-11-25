@@ -1,101 +1,68 @@
 # =============================================================================
 # SEASONAL OBSERVATIONS FOR SUPPLEMENTARY FIGURES
 # =============================================================================
-# Input: daily HR, TB or activity data prepared for the seasonal GAMMs.
-# Summarise actual animal-day measurements as descriptive background points.
-# No model is fitted, no random effects are subtracted, and no equal-population,
-# equal-sex or equal-feeding weighting is imposed on the observations.
-# These observed means differ from the standardised GAMM prediction estimand.
-# Functions only: sourcing this file does not run analyses.
+# Prepare model-adjusted daily observations for standardised annual curves.
+# The response-scale residual retains deviations from the conditional fit.
+# Summarise each day/group by mean (Gaussian) or median (scaled Student-t).
+# These summaries are for visualisation only, not independent validation.
 
-# 1. Daily descriptive observations -------------------------------------------
-# Pool the available animal-day records by day of year and comparison group.
-# A single animal-day contributes one record as prepared by make_model_data().
-
-summarise_seasonal_observations <- function(
-    dat,
-    focal = c("feeding_all", "feeding_raetikon", "sex_all"),
-    reference_population = "raetikon"
+prepare_seasonal_plot_observations <- function(
+    dat, model, annual,
+    focal = c("feeding_all", "feeding_raetikon", "sex_all")
 ) {
-  
+
   focal <- match.arg(focal)
   
-  # Require the variables used to define the plotted groups and summarise days.
-  required <- c("doy", "y", "population", "ID", "sex", "winter_feeding")
-  missing <- setdiff(required, names(dat))
-  
-  if (length(missing) > 0L) {
-    stop("Missing seasonal observation columns: ", paste(missing, collapse = ", "))
+  aggregate_obs <- if (model$family$family == "gaussian") {
+    mean
+  } else {
+    stats::median
   }
   
-  if (nrow(dat) == 0L || !is.numeric(dat$y) || !is.numeric(dat$doy)) {
-    stop("Expected nonempty seasonal data with numeric y and doy.")
-  }
+  # Extract standardised predictions
+  curves <- annual$curves |>
+    dplyr::filter(.data$focal == .env$focal) |>
+    dplyr::select(doy, group, standardised_fit = fit) |>
+    dplyr::mutate(group = as.character(group))
   
-  # Use the model-eligible sex/feeding labels, without changing their weights.
-  d <- dat |>
-    dplyr::filter(
-      is.finite(y),
-      doy %in% 1:365,
-      !is.na(ID),
-      !is.na(population),
-      as.character(sex) %in% c("f", "m"),
-      as.character(winter_feeding) %in% c("no", "yes")
-    )
-  
-  # A Rätikon-only model curve must not be paired with observations from
-  # other populations. Use the reference stored with the prediction result.
   if (focal == "feeding_raetikon") {
-    if (length(reference_population) != 1L ||
-        is.na(reference_population) || !nzchar(reference_population)) {
-      stop("Provide a valid reference_population for the Rätikon comparison.")
-    }
-    
-    d <- d |>
-      dplyr::filter(as.character(population) == reference_population)
+    dat <- dat |>
+      dplyr::filter(
+        population == annual$reference$population
+      )
   }
   
-  if (nrow(d) == 0L) {
-    stop("No valid observations for focal = ", focal)
-  }
+  # Conditional predictions including individual random effects
+  dat$conditional_fit <- stats::predict(
+    model,
+    newdata = dat,
+    type = "response",
+    discrete = FALSE
+  )
   
-  # A simple mean of observed animal-day medians for each date and group.
-  # This is deliberately descriptive, not equal-population standardisation.
-  d <- d |>
+  # Adjust observations to the standardised prediction scale
+  observed <- dat |>
     dplyr::mutate(
       group = if (focal == "sex_all") {
-        factor(
-          as.character(sex),
-          levels = c("f", "m"),
-          labels = c("Female", "Male")
-        )
+        dplyr::if_else(sex == "f", "Female", "Male")
       } else {
-        factor(
-          as.character(winter_feeding),
-          levels = c("no", "yes"),
-          labels = c("Unfed", "Fed")
-        )
+        dplyr::if_else(winter_feeding == "yes", "Fed", "Unfed")
       }
-    )
-  
-  expected_groups <- if (focal == "sex_all") {
-    c("Female", "Male")
-  } else {
-    c("Unfed", "Fed")
-  }
-  
-  if (!all(expected_groups %in% unique(as.character(d$group)))) {
-    stop("Both comparison groups need observed animal-days for focal = ", focal)
-  }
-  
-  d |>
+    ) |>
+    dplyr::left_join(curves, by = c("doy", "group")) |>
+    dplyr::mutate(
+      adjusted = y - conditional_fit + standardised_fit
+    ) |>
     dplyr::group_by(doy, group) |>
     dplyr::summarise(
-      y_obs = mean(y),
+      y_obs = aggregate_obs(adjusted),
       n_records = dplyr::n(),
       n_animals = dplyr::n_distinct(population, ID),
       n_populations = dplyr::n_distinct(population),
       .groups = "drop"
-    ) |>
-    dplyr::arrange(group, doy)
+    )
+  
+  stopifnot(nrow(observed) > 0L, all(is.finite(observed$y_obs)))
+  
+  observed
 }

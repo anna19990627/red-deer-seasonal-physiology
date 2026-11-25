@@ -2,7 +2,7 @@
 
 #### Final model summary
 
-The final temporal heart-rate model (M4) includes cyclic annual and diel smooths, their interaction, population and individual random intercepts, and an AR(1) residual structure. Model coefficients and smooth-term statistics are summarized in @tbl-compute-hr-summary.
+The final temporal $f_{\mathrm{H}}$ model (M4) includes cyclic annual and diel smooths, their interaction, population and individual random intercepts, and an AR(1) residual structure. Model coefficients and smooth-term statistics are summarized in @tbl-compute-hr-summary.
 
 ```{r}
 #| label: tbl-compute-hr-summary
@@ -25,7 +25,6 @@ The residual SD range describes the standard deviation of response-scale residua
 show_full_validation(report$validation$hr, "hr", model = report$models$hr)
 ```
 
-
 ```{r}
 #| label: fig-compute-supfig-hr-temporal-qq-plot
 #| fig-width: 6
@@ -40,10 +39,8 @@ The plot displays a reproducible random sample of up to 10,000 finite residuals.
 
 #### Model-derived annual metrics
 
-Predictions were averaged equally across the 24-h cycle, excluding population and individual random effects.
-Spring activation, post-peak decline and winter downregulation describe the central 20–80% of the relevant fitted change.
-Approximate 95% intervals were obtained from 2,000 coefficient simulations, recalculating the metrics for each curve.
-Date intervals are shown for individual extrema and the HR autumn shoulder; transition periods show estimated start and end dates.
+Predictions were averaged equally across the 24-h cycle, excluding population and individual random effects. Spring activation, post-peak decline and winter downregulation describe the central 20–80% of the relevant fitted change. Approximate 95% intervals were obtained from 2,000 coefficient simulations, recalculating the metrics for each curve.
+Date intervals are shown for individual extrema and the HR autumn shoulder. Transition periods show estimated start and end dates.
 
 ```{r}
 #| label: tbl-compute-hr-temporal-metrics-table
@@ -53,33 +50,53 @@ Date intervals are shown for individual extrema and the HR autumn shoulder; tran
 show_temporal_metrics(report$intervals$hr, "HR")
 ```
 
-
-#### Observed and fitted annual trajectories
-
 ```{r}
 #| label: fig-compute-supfig-hr-temporal-observed-plot
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Observed and matched fitted annual variation in stationary heart rate ($f_{\mathrm{H}}$). Grey points and black lines show mean observed and fitted values by day of year for the same animal-hour records, respectively. Fitted values retain population and individual random intercepts. Days with at least 18 represented hourly bins are shown.'
+#| fig-cap: 'Observed and model-predicted annual variation in stationary heart rate. Grey points represent daily means of hourly medians pooled across animals and years, retaining days of year with at least 18 represented hourly bins. The black line represents model predictions averaged equally across the 24-h cycle, excluding population and individual random intercepts, with approximate pointwise 95% confidence intervals.'
 
 print(report$observed_plots$hr)
+```
+
+#### Model-derived diel metrics
+
+Diel amplitudes were calculated as the difference between the maximum and minimum fitted physiological values within each 24-h cycle, evaluated at 15-minute intervals. We report the annual mean diel amplitude, its annual extrema and associated dates, and the corresponding daily minima, maxima and clock times. Approximate 95% confidence intervals were obtained from 2,000 coefficient simulations, with metrics recalculated for each simulated trajectory.
+
+```{r}
+#| label: tbl-compute-temporal-diel-hr-table
+#| results: asis
+#| tbl-cap: 'Model-derived annual variation in diel heart-rate amplitude.'
+
+show_temporal_diel_metrics(
+  report$diel$hr$metrics,
+  response = "HR"
+)
+```
+
+```{r}
+#| label: fig-compute-supfig-temporal-diel-hr
+#| fig-width: 7.2
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+#| fig-cap: 'Observed and model-predicted annual variation in diel heart-rate amplitude. Grey points represent the maximum-minus-minimum difference of cyclic-smoothed hourly medians pooled across animals and years for each day of year. The black line and shaded area represent model-derived diel amplitude and approximate pointwise 95% confidence intervals.'
+
+print(report$diel_observed_plots$hr)
 ```
 
 ### Rumen temperature
 
 #### Final model summary
 
-The model uses the selected temporal structure, with population and individual random intercepts, a Gaussian response family and an AR(1) residual structure.
-It was fitted using fast restricted maximum likelihood.
-No sex- or feeding-specific annual effects were included.
-Parametric coefficients, smooth-term statistics and overall fit are reported below; edf denotes effective degrees of freedom.
+The final temporal $T_{\mathrm{b}}$ model (M4) includes cyclic annual and diel smooths, their interaction, population and individual random intercepts, a Gaussian response distribution and an AR(1) residual structure.
 
 ```{r}
 #| label: tbl-compute-tb-summary
 #| results: asis
-#| tbl-cap: !expr 'sprintf("Summary of the final temporal GAMM for rumen temperature. (selected model %s; adjusted R² = %.3f; deviance explained = %.1f%%; n = %s).", report$selection$tb$best_model_name, summary(report$models$tb)$r.sq, 100 * summary(report$models$tb)$dev.expl, report_number(stats::nobs(report$models$tb)))'
+#| tbl-cap: !expr 'sprintf("Summary of the final temporal GAMM for rumen temperature (selected model %s; adjusted R² = %.3f; deviance explained = %.1f%%; n = %s).", report$selection$tb$best_model_name, summary(report$models$tb)$r.sq, 100 * summary(report$models$tb)$dev.expl, report_number(stats::nobs(report$models$tb)))'
 
 show_model_summary(report$models$tb, "Rumen temperature", show_fit = FALSE)
 ```
@@ -103,11 +120,10 @@ show_full_validation(report$validation$tb, "tb", model = report$models$tb)
 #| fig-width: 6
 #| fig-height: 4.5
 #| fig-align: center
-#| fig-cap: 'Normal Q–Q plot of AR(1)-adjusted residuals from the temporal rumen temperature GAMM.The plot displays a reproducible random sample of up to 10,000 finite residuals.'
+#| fig-cap: 'Normal Q–Q plot of AR(1)-adjusted residuals from the temporal rumen temperature GAMM. The plot displays a reproducible random sample of up to 10,000 finite residuals.'
 
 plot_temporal_qq(report$models$tb, "Rumen temperature")
 ```
-
 
 #### Model-derived annual metrics
 
@@ -124,15 +140,39 @@ Date intervals are shown for individual extrema; transition periods show estimat
 show_temporal_metrics(report$intervals$tb, "TB")
 ```
 
-#### Observed and modelled annual trajectories
-
 ```{r}
 #| label: fig-tb-temporal-observed
 #| fig-width: 7.2
 #| fig-height: 4.6
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Observed and matched fitted annual variation in rumen temperature ($T_{\mathrm{b}}$). Grey points and black lines show mean observed and fitted values by day of year for the same animal-hour records, respectively. Fitted values retain population and individual random intercepts. Days with at least 18 represented hourly bins are shown.'
+#| fig-cap: 'Observed and model-predicted annual variation in rumen temperature. Grey points represent daily means of hourly medians pooled across animals and years, retaining days of year with at least 18 represented hourly bins. The black line represents model predictions averaged equally across the 24-h cycle, excluding population and individual random intercepts, with approximate pointwise 95% confidence intervals.'
 
 print(report$observed_plots$tb)
+```
+
+#### Model-derived diel metrics
+
+Metrics were obtained from fitted 24-h trajectories evaluated at 15-minute intervals. Annual extrema, associated temperatures, dates and clock times were recalculated for each of 2,000 coefficient simulations to obtain approximate 95% confidence intervals.
+
+```{r}
+#| label: tbl-compute-temporal-diel-tb-table
+#| results: asis
+#| tbl-cap: 'Model-derived annual variation in diel rumen-temperature amplitude.'
+
+show_temporal_diel_metrics(
+  report$diel$tb$metrics,
+  response = "TB"
+)
+```
+
+```{r}
+#| label: fig-compute-supfig-temporal-diel-tb
+#| fig-width: 7.2
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+#| fig-cap: 'Observed and model-predicted annual variation in diel rumen temperature amplitude. Grey points represent the maximum-minus-minimum difference of cyclic-smoothed hourly medians pooled across animals and years for each day of year. The black line and shaded area represent model-derived diel amplitude and approximate pointwise 95% confidence intervals.'
+
+print(report$diel_observed_plots$tb)
 ```

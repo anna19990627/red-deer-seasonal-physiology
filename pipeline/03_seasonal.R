@@ -113,7 +113,10 @@ seasonal_targets <- list(
   
   tar_target(
     seasonal_hr_selection,
-    fit_seasonal_selection(hr_seasonal)
+    fit_seasonal_selection(
+      hr_seasonal,
+      family = mgcv::scat
+    )
   ),
   
   ## 3.2 Stationary heart rate: final and matched no-AR fits --------------
@@ -127,7 +130,8 @@ seasonal_targets <- list(
       k_feeding = 12,
       k_sex = 12,
       k_pop = 6,
-      rho_value = 0.7
+      rho_value = 0.7,
+      family = mgcv::scat
     )
   ),
   
@@ -140,7 +144,8 @@ seasonal_targets <- list(
       k_feeding = 12,
       k_sex = 12,
       k_pop = 6,
-      rho_value = 0
+      rho_value = 0,
+      family = mgcv::scat
     )
   ),
   
@@ -194,6 +199,7 @@ seasonal_targets <- list(
     seasonal_hr_obs_plot,
     plot_seasonal_standardised_supplement(
       dat = hr_seasonal,
+      model = seasonal_hr_final,
       annual = seasonal_hr_annual,
       focal = "feeding_raetikon",
       y_label = "Heart rate (bpm)"
@@ -298,6 +304,7 @@ seasonal_targets <- list(
     seasonal_tb_obs_plot,
     plot_seasonal_standardised_supplement(
       dat = tb_seasonal,
+      model = seasonal_tb_final,
       annual = seasonal_tb_annual,
       focal = "feeding_raetikon",
       y_label = "Rumen temperature (°C)"
@@ -437,6 +444,7 @@ seasonal_targets <- list(
     seasonal_hr_sex_supp_plot,
     plot_seasonal_standardised_supplement(
       dat = hr_seasonal,
+      model = seasonal_hr_final,
       annual = seasonal_hr_annual,
       focal = "sex_all",
       y_label = "Heart rate (bpm)"
@@ -447,6 +455,7 @@ seasonal_targets <- list(
     seasonal_tb_sex_supp_plot,
     plot_seasonal_standardised_supplement(
       dat = tb_seasonal,
+      model = seasonal_tb_final,
       annual = seasonal_tb_annual,
       focal = "sex_all",
       y_label = "Rumen temperature (°C)"
@@ -457,6 +466,7 @@ seasonal_targets <- list(
     seasonal_activity_sex_supp_plot,
     plot_seasonal_standardised_supplement(
       dat = act_seasonal,
+      model = seasonal_activity_final,
       annual = seasonal_activity_annual,
       focal = "sex_all",
       y_label = "Activity (%)"
@@ -470,6 +480,7 @@ seasonal_targets <- list(
     seasonal_hr_feeding_supp_plot,
     plot_seasonal_standardised_supplement(
       dat = hr_seasonal,
+      model = seasonal_hr_final,
       annual = seasonal_hr_annual,
       focal = "feeding_all",
       y_label = "Heart rate (bpm)"
@@ -480,6 +491,7 @@ seasonal_targets <- list(
     seasonal_tb_feeding_supp_plot,
     plot_seasonal_standardised_supplement(
       dat = tb_seasonal,
+      model = seasonal_tb_final,
       annual = seasonal_tb_annual,
       focal = "feeding_all",
       y_label = "Rumen temperature (°C)"
@@ -490,6 +502,7 @@ seasonal_targets <- list(
     seasonal_activity_feeding_supp_plot,
     plot_seasonal_standardised_supplement(
       dat = act_seasonal,
+      model = seasonal_activity_final,
       annual = seasonal_activity_annual,
       focal = "feeding_all",
       y_label = "Activity (%)"

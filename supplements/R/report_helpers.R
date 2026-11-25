@@ -696,3 +696,86 @@ show_temporal_diel_metrics <- function(
   )
 }
 
+## final model settings
+
+show_model_settings <- function(report) {
+  
+  models <- c(
+    setNames(
+      report$models,
+      paste("Temporal", names(report$models))
+    ),
+    setNames(
+      report$seasonal_models,
+      paste("Seasonal", names(report$seasonal_models))
+    ),
+    setNames(
+      report$hfi_models,
+      paste("HFI", names(report$hfi_models))
+    )
+  )
+  
+  get_basis <- function(s) {
+    
+    if (inherits(s, "random.effect")) {
+      return(NA_character_)
+    }
+    
+    if (!is.null(s$margin)) {
+      
+      k <- vapply(
+        s$margin,
+        function(m) m$bs.dim,
+        numeric(1)
+      )
+      
+      return(paste0(
+        paste(s$term, collapse = " × "),
+        ": ", paste(k, collapse = " × ")
+      ))
+    }
+    
+    label <- if (!is.null(s$by) &&
+                 !is.na(s$by) &&
+                 s$by != "NA") {
+      paste(s$term, "by", s$by)
+    } else {
+      paste(s$term, collapse = ", ")
+    }
+    
+    paste0(label, ": ", s$bs.dim)
+  }
+  
+  settings <- dplyr::bind_rows(
+    lapply(names(models), function(name) {
+      
+      model <- models[[name]]
+      
+      gaussian <- model$family$family == "gaussian"
+      
+      theta <- if (!gaussian) {
+        model$family$getTheta(TRUE)
+      } else {
+        c(NA_real_, NA_real_)
+      }
+      
+      basis <- vapply(
+        model$smooth, get_basis, character(1)
+      )
+      
+      tibble::tibble(
+        Model = name,
+        Family = if (gaussian) "Gaussian" else "Student-t",
+        `Basis dimensions (k)` = paste(
+          unique(basis[!is.na(basis)]),
+          collapse = "; "
+        ),
+        `AR(1) rho` = model$AR1.rho,
+        `Student-t df` = theta[1],
+        `Student-t scale` = theta[2]
+      )
+    })
+  )
+  
+  report_table(settings)
+}

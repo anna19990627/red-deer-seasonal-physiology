@@ -1,13 +1,12 @@
 ---
-title: "Supplementary Material"
-subtitle: "Seasonal physiology in free-ranging red deer varies with sex and anthropogenic context"
 format:
   html:
+    embed-resources: true
     toc: true
     toc-depth: 3
     css: report.css
   docx:
-    reference-doc: report-reference.docx
+    toc: true
 execute:
   echo: false
   warning: false
@@ -56,8 +55,6 @@ The temporal-only models describe annual and diel physiological organisation acr
 They include population and individual random intercepts, without sex- or feeding-specific annual effects.
 
 {{< include sections/_03_temporal_seasonal.qmd >}}
-
-{{< include sections/_04_temporal_diel.qmd >}}
 
 ## Modulation of annual physiology by sex and feeding regime
 

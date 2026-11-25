@@ -119,7 +119,11 @@ hfi_targets <- list(
   
   tar_target(
     hfi_hr_summer_observed,
-    prepare_hfi_plot_observations(hfi_hr_summer_data)
+    prepare_hfi_plot_observations(
+      dat = hfi_hr_summer_data,
+      model = hfi_hr_summer_final,
+      prediction = hfi_hr_summer_predictions
+    )
   ),
   
   ## 2.3 Winter: data and ML model selection --------------------------
@@ -207,7 +211,11 @@ hfi_targets <- list(
   
   tar_target(
     hfi_hr_winter_observed,
-    prepare_hfi_plot_observations(hfi_hr_winter_data)
+    prepare_hfi_plot_observations(
+      dat = hfi_hr_winter_data,
+      model = hfi_hr_winter_final,
+      prediction = hfi_hr_winter_predictions
+    )
   ),
   
   # 3. Rumen temperature ------------------------------------------------
@@ -304,7 +312,11 @@ hfi_targets <- list(
   
   tar_target(
     hfi_tb_summer_observed,
-    prepare_hfi_plot_observations(hfi_tb_summer_data)
+    prepare_hfi_plot_observations(
+      dat = hfi_tb_summer_data,
+      model = hfi_tb_summer_final,
+      prediction = hfi_tb_summer_predictions
+    )
   ),
   
   ## 3.3 Winter: data and ML model selection --------------------------
@@ -392,7 +404,11 @@ hfi_targets <- list(
   
   tar_target(
     hfi_tb_winter_observed,
-    prepare_hfi_plot_observations(hfi_tb_winter_data)
+    prepare_hfi_plot_observations(
+      dat = hfi_tb_winter_data,
+      model = hfi_tb_winter_final,
+      prediction = hfi_tb_winter_predictions
+    )
   ),
   
   # 4. Activity ------------------------------------------------
@@ -489,7 +505,11 @@ hfi_targets <- list(
   
   tar_target(
     hfi_activity_summer_observed,
-    prepare_hfi_plot_observations(hfi_activity_summer_data)
+    prepare_hfi_plot_observations(
+      dat = hfi_activity_summer_data,
+      model = hfi_activity_summer_final,
+      prediction = hfi_activity_summer_predictions
+    )
   ),
   
   ## 4.3 Winter: data and ML model selection --------------------------
@@ -577,7 +597,11 @@ hfi_targets <- list(
   
   tar_target(
     hfi_activity_winter_observed,
-    prepare_hfi_plot_observations(hfi_activity_winter_data)
+    prepare_hfi_plot_observations(
+      dat = hfi_activity_winter_data,
+      model = hfi_activity_winter_final,
+      prediction = hfi_activity_winter_predictions
+    )
   ),
   
   # 5. Pooled HFI/feeding association -----------------------------------------

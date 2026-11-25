@@ -1,11 +1,10 @@
 # =============================================================================
 # HFI FIGURES AND EXPORTS
 # =============================================================================
-# Input: standardised HFI predictions and descriptive observed hourly means.
+# Input: standardised HFI predictions and model-adjusted hourly observations.
 # Main: model-derived Low/High-HFI diel curves with pointwise 95% intervals.
-# Supplement: the SAME curves and intervals with actual observations behind.
-# These descriptive observations are not population/sex standardised, so the
-# overlay might differ.
+# Supplement: the SAME curves and intervals with model-adjusted observations behind.
+# Adjustments are calculated in hfi_observations.R for visualisation only.
 
 # 1. Shared HFI figure formatting ----------------------------------------------
 # Consistent colours, response labels and one legend for curves and ribbons.
@@ -75,7 +74,7 @@ hfi_class_scales <- function() {
 
 # 2. Standardised HFI diel plots ----------------------------------------------
 # Both figure types use the identical standardised GAMM trajectory.
-# The optional observed background points are descriptive animal-hour means.
+# The optional background points are model-adjusted animal-hour summaries.
 
 plot_hfi_diel <- function(prediction, observations = NULL, y_label = NULL) {
   
@@ -107,7 +106,7 @@ plot_hfi_diel <- function(prediction, observations = NULL, y_label = NULL) {
   
   p <- ggplot2::ggplot()
   
-  # Supplement only: draw observed hourly means first, behind the model.
+  # Supplement only: draw model-adjusted hourly summaries behind the model.
   
   if (!is.null(observations)) {
     observed_required <- c("response", "season", "Hour", "HFI_class", "y_obs")

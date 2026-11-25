@@ -1,6 +1,6 @@
 ## Temporal candidate models
 
-Five candidate structures were compared for stationary heart rate and rumen temperature. These ranged from a model containing only population and individual random intercepts (M0) to models describing annual variation (M1), diel variation (M2), additive annual and diel variation (M3), and their interaction (M4). Model selection was performed separately for both physiological responses.
+Five candidate structures were compared for $f_{\mathrm{H}}$ and $T_{\mathrm{b}}$. These ranged from a model containing only population and individual random intercepts (M0) to models describing annual variation (M1), diel variation (M2), additive annual and diel variation (M3), and their interaction (M4). Model selection was performed separately for both physiological responses.
 
 ### Stationary heart rate
 
