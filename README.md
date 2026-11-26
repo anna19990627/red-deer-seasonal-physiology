@@ -1,245 +1,180 @@
-# Red deer physiology: restructured analysis project
+# Seasonal physiology in free-ranging red deer varies with sex and anthropogenic context
 
-## 1. What this update does
+This repository contains the R code used to analyse annual and daily variation in stationary heart rate, rumen temperature and activity in European red deer (*Cervus elaphus*) in six central European populations. The Manuscript that is based ond the analysis results, as well as the supplementary document are planned to be published in 2027.
 
-This is a **code organisation and reporting update**, not a new analysis.
-It reorganises the seven uploaded source files into one main `targets` pipeline,
-four analysis-definition modules, focused R function files, and a modular Quarto
-supplement.
+The analysis is organised into three parts:
 
-All **49 original target names and command expressions** are retained. All **38
-active analytical function definitions** are retained apart from whitespace and
-comments. Filtering, aggregation, formula construction, candidate comparisons,
-final-model settings, metric calculations, simulation settings, and figure styling
-have not been changed.
+| Analysis | Research question | Data used in the models |
+|----------------|----------------------------------------|----------------|
+| Temporal | How do heart rate and rumen temperature vary throughout the year and across the day? | Hourly medians |
+| Seasonal modulation | How do annual patterns of heart rate, rumen temperature and activity differ between sexes and supplementary winter-feeding regimes? | Daily medians |
+| Human footprint (HFI) | How are diel patterns of physiology and activity associated with human footprint in summer and winter? | Hourly medians + a daily HFI classification |
 
-Four superseded, unused data helpers are preserved in
-`notes/legacy_data_helpers.R.txt`, outside the sourced `R/` directory. Report
-formatting helpers were cleaned up and extended, and reporting errors are listed
-below.
+All analyses are coordinated by the R package `targets`. This means that the scripts do not need to be run individually or in a particular order. The pipeline organizes data preparation, model selection, model fitting, diagnostics, predictions, uncertainty estimation and figure generation autonomously. The supplementary material is generated afterwards using Quarto.
 
-No raw data, fitted models, targets cache, package library, or renv configuration
-is included. Keep these from your existing project.
+## 1. Getting started
 
-## 2. Folder structure and responsibilities
+### Step 1: Install the software
 
-```text
-project/
-├── _targets.R                         Main pipeline coordinator
-├── pipeline/
-│   ├── 01_data.R                      Shared input, coverage, inventories and support
-│   ├── 02_temporal.R                  Temporal models, validation, metrics and figures
-│   ├── 03_seasonal.R                  Daily seasonal datasets; future model targets
-│   └── 04_hfi.R                       Hourly HFI datasets; future model targets
-├── R/
-│   ├── data_summary.R                 Inventory, coverage and sample summaries
-│   ├── data_preparation.R             Nine analysis-ready datasets
-│   ├── model_temporal.R               ML selection and fREML final fitting
-│   ├── model_validation.R             Numerical diagnostics
-│   ├── model_reporting.R              Diagnostic-file exports
-│   ├── temporal_predictions.R         Annual averaged predictions and lpmatrix
-│   ├── temporal_metrics.R             Annual extrema and transition definitions
-│   ├── temporal_uncertainty.R         Model-based coefficient simulations
-│   └── plot_temporal.R                Annual manuscript and observation figures
-├── supplements/
-│   ├── supplement.qmd                 Short main report; render this file
-│   ├── R/report_helpers.R             All report loading/formatting/QQ helpers
-│   └── sections/
-│       ├── _01_methods.qmd
-│       ├── _02_model_selection.qmd
-│       ├── _03_activity.qmd
-│       ├── _04_heart_rate.qmd
-│       ├── _05_rumen_temperature.qmd
-│       ├── _06_seasonal_modulation.qmd Draft, not included yet
-│       └── _07_hfi.qmd                 Draft, not included yet
-├── tools/check_structure.R            Optional local checks, without fitting
-├── notes/                             Migration record and preserved legacy text
-├── data/final_df.rds                   Your existing input; not supplied
-├── _targets/                          Your existing cache; do not delete it
-├── outputs/                           Your generated results; keep them
-├── renv.lock                          Your existing package lockfile
-└── your-project.Rproj                 Your existing RStudio project
+You need three programmes:
+
+- [R](https://cran.r-project.org/) – the programming language used for the analyses. The R version recorded in `renv.lock` is **4.6.1**.
+- [RStudio Desktop](https://posit.co/download/rstudio-desktop/) – an interface for working with R. It is recommended but not required.
+- [Quarto](https://quarto.org/docs/get-started/) – used to generate the supplementary material as HTML or Word documents.
+
+You do not need to install the individual R packages manually. The project includes a package lockfile (`renv.lock`) for that purpose.
+
+### Step 2: Download the repository
+
+On the GitHub repository web page, select **Code → Download ZIP**. Extract the ZIP file to a folder on your computer. Alternatively, clone the repository using Git if you are familiar with it.
+
+Open the file `clean_code_functional_ecology.Rproj`. This opens the R project and tells R where to find all the files that belong to the project.
+
+### Step 3: Restore the R packages
+
+The project uses `renv` to record and recover the packages and their exact versions used in the analysis. When you open the project, R automatically sets up its own package environment. So even if you have previously used these packages before for other projects, `renv` will make sure you are using the same version used in this analysis to ensure redictability.
+
+In the RStudio Console, run:
+
+``` r
+renv::restore()
 ```
 
-**R/** answers “how is this calculated?”; **pipeline/** answers “which calculation
-is run, and what does it depend on?”; **supplements/** answers “how are the saved
-results presented?”
+This actually installs the required package versions.Confirm the installation if R askes you to and wait for it to finish. Check the environment afterwards:
 
-The four pipeline files are sourced by `_targets.R`; they are not independent
-projects and do not have separate stores. Targets are linked by their object names,
-so the sample-support target in `01_data.R` can depend on datasets declared in the
-other modules.
-
-## 3. Install into your existing project
-
-### 3.1 Make a safe checkpoint
-
-Commit the current source files through RStudio's Git pane, or back up the existing
-source directories outside `R/`. Do not remove `data/`, `_targets/`, `outputs/`,
-`.git/`, `.Rprofile`, `renv/`, `renv.lock` or the `.Rproj` file.
-
-### 3.2 Replace and add code
-
-Replace `_targets.R` with the supplied coordinator. Add `pipeline/` and use the
-new function files in `R/`. In particular, move the old
-`R/model_temporal_results.R` **outside `R/`**: its functions are now split among
-`temporal_metrics.R`, `temporal_uncertainty.R` and `plot_temporal.R`.
-
-Do not leave `_old.R`, backup `.R` files, or duplicate copies of the supplied
-functions in `R/`: `tar_source("R")` sources that directory recursively and an old
-copy can overwrite the new function definition. Preserve unrelated code that was
-not supplied for this refactor; check it for duplicate function names before use.
-
-Use the supplied `supplements/supplement.qmd`, replace
-`supplements/R/report_helpers.R`, and add the `supplements/sections/` directory.
-Preserve any unrelated bibliography files, Word reference templates or other
-supplement resources already in your project. Merge this README with your existing
-README rather than overwriting any project-specific information you need.
-
-No changes to `.gitignore` or `renv.lock` have been made. The previously used
-allowlist should admit `.R` and `.qmd` source files; review the Git pane to ensure
-the documentation you want to keep is also tracked. Do not commit data or caches.
-
-### 3.3 Check before rebuilding
-
-In the RStudio Console, from the project root:
-
-```r
-source("tools/check_structure.R")
-
-targets::tar_manifest()
-targets::tar_outdated()
+``` r
+renv::status()
 ```
 
-The structure check parses the R code and Quarto R chunks, detects duplicate
-function names/labels, and reads the manifest. It does not fit models. The supplied
-version contains 49 targets.
+### Step 4: Add the input data
 
-Then run:
+The analysis is based on the complete unfiltered hourly dataset saved in `data` as an R data file:
 
-```r
+``` text
+data/final_df.rds
+```
+
+The dataset is **not** included in this repository. You will need to obtain it from the study authors. To reproduce the results presented in our Manuscript, this data set is necessary. Create a folder named `data` in the main project folder and place `final_df.rds`
+
+The input contains one record per animal and hour. The following column are present in the data set:
+
+| Column | Description |
+|-----------------------|------------------------------------------------|
+| `ID` | Unique individual identifier |
+| `population` | Study population identifier |
+| `sex` | Sex, coded as `f` or `m` |
+| `winter_feeding` | Supplementary winter-feeding status, coded as `yes` or `no` |
+| `date` | Calendar date of the record |
+| `datetime` | Timestamp of the hourly record (POSIXct/UTC) |
+| `Hour` | Hour of day, from 0 to 23 |
+| `season` | `Summer` or `Winter` for the HFI analysis |
+| `season_day` | Numeric day within the respective season |
+| `hfi` | Human footprint value associated with the hourly record |
+| `HeartRate_median` | Median stationary heart rate for that hour (beats per minute) |
+| `BodyTemp_median` | Median rumen temperature for that hour (°C) |
+| `ActivityPercent_median` | Median activity percentage for that hour (0–100%) |
+
+The pipeline filters animal-days separately for each response. It requires at least one hourly observation in each of four six-hour periods. Seasonal analyses combine the hourly response values to daily medians. For the HFI analysis, the median of the hourly `hfi` values is calculated per animal-day and afterwards classified as Low HFI (0–6.6) or High HFI (\>6.6–50). The physiological responses remain hourly.
+
+## 2. Run the analysis
+
+Once the packages are installed and the dataset is in the `data/` folder, run this command in the **RStudio Console**:
+
+``` r
 targets::tar_make()
 ```
 
-The original names and commands were retained to preserve cache compatibility.
-However, do not assume that absolutely nothing will rerun: inspect `tar_outdated()`
-in your own environment before starting. Do not use `tar_destroy()` for this update.
+This is the main command needed to reproduce the analysis. It reads `_targets.R`, loads the functions in `R/` and runs the four pipelines stored in `pipeline/`. These pipelines tell R the order and dependencies of the several working steps.
 
-### 3.4 Render the supplement
+The first run prepares analysis specific datasets, fits all models, calculates the predictions, and diagnostics and builds figures. It can be computationally demanding and will take some time. Leave the R session running until the pipeline finishes.
 
-Open **`supplements/supplement.qmd`** and use RStudio's Render button after the
-pipeline has completed. Do not render the `_01_...qmd` section files separately.
-They are inserted into the main document with Quarto include shortcodes.
+The results of individual steps are saved in a folder called `_targets/` as target objects. These are the results of completed analysis steps and can be everything from a model, over a data frame to a figure. If you later change a part of the script, running `targets::tar_make()` again will only rerun the steps that need to be updated.
 
-The existing file-relative layout is retained: the report reads `../_targets`
-from `supplements/`. No project-root Quarto configuration was added. A pre-existing
-`_quarto.yml` that changes the execution directory would need to be considered
-separately; none was supplied.
+## 3. Find the results
 
-The supplement reads saved target objects, including the ggplots. No manual image
-copying and no separate model fitting are performed during rendering.
+The pipeline creates the `outputs/` folder automatically. It contains the following subfolders:
 
-## 4. Where to make future changes
+| Folder | Contents |
+|-----------------------|-------------------------------------------------|
+| `data_summary/` | Population summaries, sample sizes, data coverage and input quality checks |
+| `diagnostics/` | Model summaries, diagnostic plots, autocorrelation, basis-dimension and more |
+| `temporal_figures/` | Annual physiological curves, diel-amplitude figures |
+| `seasonal_figures/` | Seasonal figures for sex and supplementary feeding |
+| `combined_hfi_figures/` | Combined HFI figures for summer and winter |
 
-| Change | File and location |
-|---|---|
-| Input RDS path | `pipeline/01_data.R`, section 1 |
-| Coverage/filtering or response aggregation | `R/data_summary.R` and `R/data_preparation.R` |
-| Candidate temporal models | `R/model_temporal.R`, section 1 |
-| Activity final `k` / `rho` | `pipeline/02_temporal.R`, section 2.2 |
-| HR final `k` / `rho` | `pipeline/02_temporal.R`, section 3.2 |
-| TB final `k` / `rho` | `pipeline/02_temporal.R`, section 4.2 |
-| Residual validation calculations | `R/model_validation.R` |
-| Saved diagnostic files | `R/model_reporting.R` |
-| Autumn shoulder or transition definitions | `R/temporal_metrics.R` |
-| Number of coefficient simulations | `R/temporal_uncertainty.R` or explicit target arguments |
-| HR label positions | `R/plot_temporal.R`, section 1.2: `hr_points`, `hr_phase_labels` |
-| TB label positions | `R/plot_temporal.R`, section 1.3: `bt_points`, `bt_phase_labels` |
-| Figure size or export device | `R/plot_temporal.R`, section 2 |
-| Captions and scientific prose | The relevant `supplements/sections/` file |
-| Table formatting / readable term names | `supplements/R/report_helpers.R` |
-| Seasonal or HFI model targets | `pipeline/03_seasonal.R` / `pipeline/04_hfi.R` |
+Not every result is exported to a separate file. You can load objects you are intersted in directly into R. Use `targets::tar_manifest()` to find the names of other available objects or see the object names in the pipeline scripts. A few examples:
 
-When changing a basis dimension, keep the final and matched no-AR model settings
-consistent. Their intended difference is `rho`, not the formula or basis sizes.
+``` r
+# Input quality checks and sample support
+targets::tar_read(model_input_qc)
+targets::tar_read(sample_support)
 
-## 5. Current analysis settings: unchanged
+# Final temporal heart-rate model
+hr_model <- targets::tar_read(temporal_hr_final)
+summary(hr_model)
 
-| Response | `k_doy` | `k_hour` | `k_interact` (Hour, DOY) | Final `rho` |
-|---|---:|---:|---|---:|
-| Activity | 12 | 8 | `c(8, 12)` | 0.38 |
-| HR | 12 | 6 | `c(6, 12)` | 0.68 |
-| TB | 10 | 6 | `c(6, 8)` | 0.69 |
+# Annual predictions and metric intervals
+targets::tar_read(temporal_hr_annual)
+targets::tar_read(temporal_hr_intervals)
 
-Candidate models retain ML, initial `k = 6`, no AR(1), the existing Gaussian
-family and the original targeted deviance comparisons. Final models retain fREML,
-`discrete = TRUE` and the supplied weights.
+# Show the combined annual physiological figure
+print(targets::tar_read(temporal_annual_figure))
+```
 
-Temporal and HFI datasets retain **hourly response medians**. Seasonal datasets
-retain **one median of the retained hourly responses per animal-day**, with equal
-daily weights. Four-quarter coverage is an eligibility rule. This refactor does
-not change seasonal aggregation to a median of four quarter medians.
+## 4. Generate the supplementary material
 
-## 6. Report corrections made in this update
+The supplement is generated from the results already stored in `_targets/`, so the analysis in Section 2 must have completed successfully before rendering.
 
-- The TB summary, validation table and QQ plot now use TB objects instead of the
-  accidentally copied HR references.
-- Each response has its own results section, with model summary, validation and QQ
-  plot; HR and TB additionally retain annual metric tables and observed-versus-fitted
-  plots.
-- Existing temporal selection/comparison targets are now shown in Supplement II.
-  The uploaded document had captions there but no table-producing chunks.
-- Sample-support captions distinguish hourly temporal/HFI records from daily
-  seasonal records.
-- The duplicate `plot_temporal_qq()` definition was removed.
-- `show_support()` receives the support table explicitly. Validation tables receive
-  their matching validation objects rather than reading separately hard-coded CSVs.
-- Model term labels are readable, and p-values are formatted as `<0.001` rather
-  than rounded to `0.000`. This changes presentation, not the test results.
-- Table/figure captions are ordinary Markdown, outside chunk YAML. This avoids
-  backslash-escape errors and the old mix of table/figure caption options.
-- Manual numbers are now unique: Tables S1–S18 and Figures S1–S5. They are not
-  automatic cross-references; update numbering when adding material.
-- Old methods and result captions that describe earlier sex/feeding/HFI models
-  are retained in `notes/_legacy_methods.qmd`, not silently presented as completed
-  analyses in the new pipeline.
-- The combined HR/TB manuscript figure stays in `outputs/temporal_figures/` and is
-  not inserted into the supplement.
+Open `supplements/supplement.qmd` in RStudio. Click the **Render** button to build the HTML version. Use the menu next to Render to select Word if you want a `.docx` document instead.
 
-## 7. What remains intentionally unfinished
+Alternatively, open the **Terminal** tab in RStudio and run:
 
-The supplied pipeline has prepared seasonal and HFI datasets, but **no seasonal
-or HFI model-fitting targets yet**. Their modules are ready for those additions;
-this refactor does not invent final models or results.
+``` bash
+quarto render supplements/supplement.qmd --to html
+quarto render supplements/supplement.qmd --to docx
+```
 
-The uploaded code currently computes annual point estimates and model-based
-intervals for HR and TB. Diel-amplitude extrema, their intervals, and equivalent
-annual activity metrics/observation plots were not implemented in these sources
-and have not been added here.
+The resulting documents are saved in the `supplements/` folder:
 
-The existing numerical choices are preserved, not statistically certified by this
-reorganisation. Items for a later methodological review include the response
-weighting, activity distribution, missingness/support, AR(1) time-gap approximation,
-feeding/population overlap, autumn-shoulder definition and sensitivity, and date
-intervals that cross the calendar boundary. No silent changes were made to these.
+- `supplements/supplement.html`
+- `supplements/supplement.docx`
 
-Your uploaded `save_temporal_annual_figure()` still uses
-`grDevices::cairo_pdf`. That setting is retained. If your local working version
-contains the later standard-PDF device fix, preserve that local device change when
-merging the exporter; it is independent of the folder restructure.
+Both documents contain the detailed study methods, sample summaries, model comparisons, diagnostics and modelling results. To generate the supplement, always render `supplement.qmd`. The individual sections are stored in `supplements/sections/` and are automatically combined when you render the file.
 
-## 8. Verification performed
+## 5. How the repository is organised
 
-The source checks verified that all 49 original target command expressions and
-38 active analytical function bodies are identical when comments and whitespace
-are disregarded. There are no duplicate active function names, no duplicate Quarto
-chunk labels, no missing included section files, and no gaps/duplicates in the
-current table/figure numbering. The static dependency graph is acyclic. Quarto
-front matter and chunk-option YAML were parsed successfully.
+``` text
+clean_code_functional_ecology/
+├── clean_code_functional_ecology.Rproj
+├── _targets.R                 # Main pipeline srtucture
+├── renv.lock                  # Recorded R package versions
+├── renv/                      # Package environment setup
+├── data/                      # Dataset (not included)
+│   └── final_df.rds
+├── R/                         # Functions used in the analysis
+├── pipeline/                  # Defines the analysis steps and dependencies
+│   ├── 01_data.R              # Input, data preparation and sample summaries
+│   ├── 02_temporal.R          # Temporal analysis
+│   ├── 03_seasonal.R          # Seasonal modulation analysis
+│   └── 04_hfi.R               # Human footprint analysis
+├── supplements/
+│   ├── supplement.qmd         # Main Quarto document to render
+│   ├── R/                     # Report loading, formatting and table helpers
+│   └── sections/              # Methods, model selection and results text
+├── _targets/                  # Generated locally: stored analysis objects
+└── outputs/                   # Generated locally: figures and diagnostic files
+```
 
-These are **static checks**, not an executed R/Quarto test. R and Quarto executables,
-the real dataset, the `_targets/` cache and `renv.lock` were not available here.
-The supplied local check script lets you perform R parsing and manifest validation
-in your installed project before rebuilding.
+The `R/` folder contains the functions that define how calculations are performed. The `pipeline/` directory defines when those functions are called and which results they depend on. The `supplements/` directory defines how the results are presented. The main script `_targets.R` connects everything.
 
-See `notes/refactor_checks.json` for the static verification record.
+The function files use consistent names across the three analyses:
+
+| File or group of files | Purpose |
+|------------------------------|------------------------------------------|
+| `data_summary.R`, `data_preparation.R` | Input checks, data coverage, analysis-specific datasets |
+| `model_helpers.R`, `model_diagnostics.R` | Shared modelling utilities and diagnostics |
+| `*_model.R` | Model comparison and final model fitting |
+| `*_predictions.R` | Model predictions and uncertainty estimation |
+| `temporal_diel.R` | Annual variation in diel amplitudes, extrema and timing |
+| `*_observations.R` | Observed or model-adjusted data summaries |
+| `*_figures.R` | Figures |
