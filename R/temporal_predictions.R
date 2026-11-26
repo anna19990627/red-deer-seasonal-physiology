@@ -160,48 +160,65 @@ extract_temporal_metrics <- function(pred, response = c("HR", "TB")) {
     return(unavailable("No annual variation: extrema dates and phases undefined", TRUE))
   }
   
-  # Use the minimum followed by the next maximum in calendar order.
+  
+  # Start at the annual minimum and follow one complete annual cycle.
+  # Day numbers can exceed 365 to preserve chronological order.
   min_i <- which.min(fit)
-  max_i <- min_i - 1 + which.max(fit[min_i:n])
   
-  if (max_i <= min_i) {
-    return(unavailable("Chronological maximum after minimum unavailable; private review required"))
-  }
+  cycle_doy <- seq.int(min_i, min_i + n)
+  cycle_index <- ((cycle_doy - 1L) %% n) + 1L
+  cycle_fit <- fit[cycle_index]
   
-  minimum <- fit[min_i]
-  maximum <- fit[max_i]
+  peak_i <- which.max(cycle_fit)
+  
+  minimum <- cycle_fit[1L]
+  maximum <- cycle_fit[peak_i]
   amplitude <- maximum - minimum
   
-  # Spring transition: the period over which 20–80% of the rise occurs.
-  spring <- min_i:max_i
+  # Find the 20% and 80% crossings between two points in the cycle.
+  transition <- function(start_i, end_i) {
+    
+    i <- seq.int(start_i, end_i)
+    
+    from <- cycle_fit[start_i]
+    to <- cycle_fit[end_i]
+    change <- to - from
+    
+    direction <- if (change > 0) "up" else "down"
+    
+    vapply(
+      c(0.20, 0.80),
+      function(p) {
+        temporal_crossing(
+          cycle_doy[i], cycle_fit[i],
+          from + p * change, direction
+        )
+      },
+      numeric(1)
+    )
+  }
   
-  spring_20 <- temporal_crossing(
-    doy[spring], fit[spring],
-    minimum + 0.20 * amplitude, "up"
-  )
-  
-  spring_80 <- temporal_crossing(
-    doy[spring], fit[spring],
-    minimum + 0.80 * amplitude, "up"
-  )
+  # Spring transition: 20–80% of the annual rise.
+  spring <- transition(1L, peak_i)
   
   result <- list(
     curve = pred,
     minimum_day = doy[min_i],
     minimum_value = minimum,
-    maximum_day = doy[max_i],
+    maximum_day = doy[cycle_index[peak_i]],
     maximum_value = maximum,
     amplitude = amplitude,
-    spring_20 = spring_20,
-    spring_80 = spring_80,
-    spring_duration = spring_80 - spring_20,
+    spring_20 = spring[1],
+    spring_80 = spring[2],
+    spring_duration = spring[2] - spring[1],
     reduction_percent = 100 * amplitude / maximum
   )
   
-  # Heart rate: separate post-peak decline and winter downregulation.
+  # Heart rate: post-peak decline and winter downregulation.
   if (response == "HR") {
     
-    # Define the autumn shoulder as the flattest day from 1 Sep to 20 Oct.
+    # Retain the original autumn shoulder definition:
+    # the flattest day between 1 September and 20 October.
     slope <- temporal_slope(fit)
     
     autumn_start <- as.integer(
@@ -220,71 +237,63 @@ extract_temporal_metrics <- function(pred, response = c("HR", "TB")) {
       which.min(abs(slope[autumn_days]))
     ]
     
-    # Measure the decline between the spring peak and autumn shoulder.
-    post <- max_i:turn_i
-    post_drop <- maximum - fit[turn_i]
+    turn_position <- match(turn_i, cycle_index)
     
-    post_20 <- temporal_crossing(
-      doy[post], fit[post],
-      maximum - 0.20 * post_drop, "down"
-    )
+    # The shoulder must occur between the peak and the next minimum.
+    valid_turn <- turn_position > peak_i &&
+      turn_position < length(cycle_doy) &&
+      fit[turn_i] > minimum &&
+      fit[turn_i] < maximum
     
-    post_80 <- temporal_crossing(
-      doy[post], fit[post],
-      maximum - 0.80 * post_drop, "down"
-    )
-    
-    # Continue the winter decline across 31 December into the next year.
-    winter_doy <- c(doy[turn_i:n], doy[1:min_i] + 365)
-    winter_fit <- c(fit[turn_i:n], fit[1:min_i])
-    winter_drop <- fit[turn_i] - minimum
-    
-    winter_20 <- temporal_crossing(
-      winter_doy, winter_fit,
-      fit[turn_i] - 0.20 * winter_drop, "down"
-    )
-    
-    winter_80 <- temporal_crossing(
-      winter_doy, winter_fit,
-      fit[turn_i] - 0.80 * winter_drop, "down"
-    )
-    
-    result$turning_day <- doy[turn_i]
-    result$turning_value <- fit[turn_i]
-    result$post_20 <- post_20
-    result$post_80 <- post_80
-    result$post_duration <- post_80 - post_20
-    result$winter_20 <- winter_20
-    result$winter_80 <- winter_80
-    result$winter_duration <- winter_80 - winter_20
+    if (valid_turn) {
+      
+      post <- transition(peak_i, turn_position)
+      winter <- transition(turn_position, length(cycle_doy))
+      
+      result$turning_day <- doy[turn_i]
+      result$turning_value <- fit[turn_i]
+      
+      result$post_20 <- post[1]
+      result$post_80 <- post[2]
+      result$post_duration <- post[2] - post[1]
+      
+      result$winter_20 <- winter[1]
+      result$winter_80 <- winter[2]
+      result$winter_duration <- winter[2] - winter[1]
+      
+    } else {
+      
+      result$turning_day <- NA_real_
+      result$turning_value <- NA_real_
+      
+      result$post_20 <- NA_real_
+      result$post_80 <- NA_real_
+      result$post_duration <- NA_real_
+      
+      result$winter_20 <- NA_real_
+      result$winter_80 <- NA_real_
+      result$winter_duration <- NA_real_
+      
+      result$metric_status <- "No valid autumn shoulder"
+    }
   }
   
-  # Rumen temperature: define the autumn decline and warm/cool phases.
+  # Rumen temperature: autumn decline and warm/cool phases.
   if (response == "TB") {
     
-    # Extend the calendar to allow an autumn-to-winter transition.
-    autumn_doy <- c(doy[max_i:n], doy[1:min_i] + 365)
-    autumn_fit <- c(fit[max_i:n], fit[1:min_i])
+    autumn <- transition(peak_i, length(cycle_doy))
     
-    autumn_20 <- temporal_crossing(
-      autumn_doy, autumn_fit,
-      maximum - 0.20 * amplitude, "down"
-    )
+    result$autumn_20 <- autumn[1]
+    result$autumn_80 <- autumn[2]
+    result$autumn_duration <- autumn[2] - autumn[1]
     
-    autumn_80 <- temporal_crossing(
-      autumn_doy, autumn_fit,
-      maximum - 0.80 * amplitude, "down"
-    )
-    
-    result$autumn_20 <- autumn_20
-    result$autumn_80 <- autumn_80
-    result$autumn_duration <- autumn_80 - autumn_20
-    result$elevated_phase_duration <- autumn_20 - spring_80
-    result$low_phase_duration <- 365 + spring_20 - autumn_80
+    result$elevated_phase_duration <- autumn[1] - spring[2]
+    result$low_phase_duration <- spring[1] + n - autumn[2]
   }
   
   result
 }
+
 
 # 4. Uncertainty in annual metrics ---------------------------------------------
 # Simulate model coefficients and recalculate each metric; no model refitting.
@@ -356,28 +365,61 @@ simulate_temporal_metrics <- function(
     numeric(length(fields))
   )
   
-  # Use the 2.5th and 97.5th percentiles of valid draws as intervals.
-  get_quantile <- function(x, probability) {
-    x <- x[is.finite(x)]
-    if (length(x) == 0) return(NA_real_)
-    unname(quantile(x, probability))
-  }
+  
+  # Calendar dates require circular intervals.
+  # Values, amplitudes and durations use ordinary quantiles.
+  date_fields <- c(
+    "minimum_day", "maximum_day", "turning_day",
+    "spring_20", "spring_80",
+    "post_20", "post_80",
+    "winter_20", "winter_80",
+    "autumn_20", "autumn_80"
+  )
+  
+  estimates <- vapply(
+    fields,
+    function(name) as.numeric(point_metrics[[name]]),
+    numeric(1)
+  )
+  
+  bounds <- vapply(
+    seq_along(fields),
+    function(i) {
+      
+      draws <- simulated_metrics[i, ]
+      draws <- draws[is.finite(draws)]
+      estimate <- estimates[i]
+      
+      if (!length(draws) || !is.finite(estimate)) {
+        return(c(NA_real_, NA_real_))
+      }
+      
+      if (fields[i] %in% date_fields) {
+        
+        offsets <- ((draws - estimate + 182.5) %% 365) - 182.5
+        
+        ci <- stats::quantile(
+          offsets, c(0.025, 0.975), names = FALSE
+        )
+        
+        ((estimate + ci - 1) %% 365) + 1
+        
+      } else {
+        
+        stats::quantile(
+          draws, c(0.025, 0.975), names = FALSE
+        )
+        
+      }
+    },
+    numeric(2)
+  )
   
   intervals <- tibble::tibble(
     field = fields,
-    estimate = vapply(
-      fields,
-      function(name) as.numeric(point_metrics[[name]]),
-      numeric(1)
-    ),
-    lower_95 = apply(
-      simulated_metrics, 1, get_quantile,
-      probability = 0.025
-    ),
-    upper_95 = apply(
-      simulated_metrics, 1, get_quantile,
-      probability = 0.975
-    ),
+    estimate = estimates,
+    lower_95 = bounds[1, ],
+    upper_95 = bounds[2, ],
     n_valid = rowSums(is.finite(simulated_metrics)),
     n_draws = n_draws
   )

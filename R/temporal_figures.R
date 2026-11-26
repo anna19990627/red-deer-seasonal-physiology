@@ -37,19 +37,14 @@ make_temporal_annual_figure <- function(hr_metrics, bt_metrics) {
       return(tibble::tibble(xmin = numeric(), xmax = numeric()))
     }
     
-    while (xmin > 365) {
-      xmin <- xmin - 365
-      xmax <- xmax - 365
-    }
+    start <- ((xmin - 1) %% 365) + 1
+    end <- start + (xmax - xmin)
     
-    if (xmax <= 365) {
-      tibble::tibble(xmin = xmin, xmax = xmax)
-    } else {
-      dplyr::bind_rows(
-        tibble::tibble(xmin = xmin, xmax = 365),
-        tibble::tibble(xmin = 1, xmax = xmax - 365)
-      )
-    }
+    tibble::tibble(
+      xmin = pmax(1, c(start, start - 365)),
+      xmax = pmin(365, c(end, end - 365))
+    ) |>
+      dplyr::filter(xmax > xmin)
   }
   
   # Consistent appearance for both physiology panels.
@@ -125,8 +120,8 @@ make_temporal_annual_figure <- function(hr_metrics, bt_metrics) {
   # Display the transition names and their durations above the curve.
   hr_phase_labels <- tibble(
     x = c(
-      mean(c(hr_metrics$spring_20, hr_metrics$spring_80)) - 5,
-      mean(c(hr_metrics$post_20, hr_metrics$post_80)) + 6,
+      ((mean(c(hr_metrics$spring_20, hr_metrics$spring_80)) - 5 - 1) %% 365) + 1,
+      ((mean(c(hr_metrics$post_20, hr_metrics$post_80)) + 6 - 1) %% 365) + 1,
       ((mean(c(hr_metrics$winter_20, hr_metrics$winter_80)) - 1) %% 365) + 1
     ),
     y = max(hr_curve$upper) + 0.095 * hr_span,
@@ -247,7 +242,7 @@ make_temporal_annual_figure <- function(hr_metrics, bt_metrics) {
   
   bt_phase_labels <- tibble(
     x = c(
-      mean(c(bt_metrics$spring_20, bt_metrics$spring_80)),
+      ((mean(c(bt_metrics$spring_20, bt_metrics$spring_80)) - 1) %% 365) + 1,
       ((mean(c(bt_metrics$autumn_20, bt_metrics$autumn_80)) - 1) %% 365) + 1
     ),
     y = max(bt_curve$upper) + 0.095 * bt_span,

@@ -49,7 +49,7 @@ validate_model <- function(model, model_noAR, dat,
   residual_data <- dat |>
     dplyr::mutate(
       before = as.numeric(
-        residuals(model_noAR, type = "pearson")
+        residuals(model_noAR, type = "deviance")
       ),
       after = as.numeric(model$std.rsd)
     ) |>
@@ -140,7 +140,7 @@ save_model_diagnostics <- function(
   files <- file.path(out, c(
     "model_summary.txt", "gam_check.txt", "gam_check.pdf",
     "fit_statistics.csv", "basis_check.csv", "concurvity.csv",
-    "acf_summary.csv", "residual_spread.csv", "ar1_residual_qq.pdf"
+    "acf_summary.csv", "residual_spread.csv", "model_qq.pdf"
   ))
   names(files) <- c(
     "summary", "check_text", "check_plot", "fit", "basis",
@@ -157,18 +157,49 @@ save_model_diagnostics <- function(
   }, finally = grDevices::dev.off())
   writeLines(check_text, files[["check_text"]])
   
-  # Q-Q plot: reproducible sample of up to 10,000 AR(1)-adjusted residuals.
-  # Subsampling affects the plot only, not the fitted model.
-  r <- as.numeric(model$std.rsd)
-  r <- r[is.finite(r)]
-  if (!length(r)) stop("No finite AR(1)-adjusted residuals for the Q-Q plot.")
-  set.seed(123)
-  r <- sample(r, min(10000L, length(r)))
+  # Family-specific Q-Q plot.
+  # Gaussian: AR(1)-adjusted residuals against normal quantiles.
+  # Non-Gaussian: deviance residuals against family-specific quantiles.
   
   grDevices::pdf(files[["qq"]], width = 6, height = 5)
+  
   tryCatch({
-    stats::qqnorm(r, pch = 16, cex = 0.3, main = "AR(1)-adjusted residuals")
-    stats::qqline(r, col = "red")
+    
+    set.seed(123)
+    
+    if (identical(model$family$family, "gaussian")) {
+      
+      r <- as.numeric(model$std.rsd)
+      r <- r[is.finite(r)]
+      
+      if (length(r) < 2L) {
+        stop("No usable AR(1)-adjusted residuals for the Q-Q plot.")
+      }
+      
+      r <- sample(r, min(10000L, length(r)))
+      
+      stats::qqnorm(
+        r,
+        main = "AR(1)-adjusted residuals",
+        pch = 16,
+        cex = 0.35
+      )
+      
+      stats::qqline(r, col = "red", lwd = 1.5)
+      
+    } else {
+      
+      mgcv::qq.gam(
+        model,
+        rep = 0,
+        type = "deviance",
+        main = "Family-specific deviance residuals",
+        pch = 16,
+        cex = 0.35
+      )
+      
+    }
+    
   }, finally = grDevices::dev.off())
   
   # Export the numerical validation tables as CSV.
