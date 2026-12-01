@@ -49,9 +49,10 @@ predict_temporal_annual <- function(model, dat, return_X = FALSE) {
     reorder = TRUE
   ) / 24
   
-  # Calculate fitted values and their pointwise standard errors.
+  # Calculate fitted values and their pointwise standard errors,
+  # including smoothing-parameter uncertainty where available.
   beta <- coef(model)
-  Vb <- vcov(model)
+  Vb <- model_covariance(model, unconditional = TRUE)
   
   fit <- as.numeric(X_daily %*% beta)
   

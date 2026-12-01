@@ -5,7 +5,6 @@
 # Describe the available data and assess data quality
 # Preliminary retention counts describe hourly eligibility, not final daily model rows.
 # Use sample_support and model_sample_sizes for final analysis-specific sample sizes.
-# Functions only: sourcing this file does not run analyses.
 
 # 0. Response definitions ------------------------------------------------------
 
@@ -18,27 +17,27 @@ RESPONSE_COLUMNS <- c(
 HFI_THRESHOLD <- 6.6
 
 # 1. Small utilities: finite-value median --------------------------
-# combines multiple valid numerical measurements into one representative value
+# combines multiple valid numerical measurements into one median value
 
 safe_median <- function(x) {
   x <- x[is.finite(x)]
   if (length(x) == 0L) NA_real_ else stats::median(x)
 }
 
-
 # 2. Small utilities: consistent metadata --------------------------
-# checks whether categorical metadata are consistent before assigning one value
-# used for sex when combining hourly record to daily values
+# checks whether categorical metadata are consistent before combining hourly
+# data to daily data
 
 unique_or_na <- function(x) {
   x <- unique(as.character(stats::na.omit(x)))
   if (length(x) == 1L) x else NA_character_
 }
 
-
 # 3. Prepared-data inventory ---------------------------------------
 
 prepare_overview_data <- function(raw) {
+  
+  # Checks the required columns
   required <- c(
     "ID", "population", "sex", "winter_feeding", "date", "Hour",
     "season", "hfi", unname(RESPONSE_COLUMNS)
@@ -47,8 +46,11 @@ prepare_overview_data <- function(raw) {
   if (length(missing)) {
     stop("Missing columns in final_df.rds: ", paste(missing, collapse = ", "))
   }
-
+  
+  #Select the relevant columns
   raw <- tibble::as_tibble(raw) |> dplyr::select(dplyr::all_of(required))
+  
+  # ensure that the columns have the correct data type and value names
   raw |>
     dplyr::mutate(
       ID = as.character(ID),
@@ -78,6 +80,8 @@ prepare_overview_data <- function(raw) {
 
 # 4. Record-key checks ---------------------------------------------
 
+# checks whether every row can be assigned to an identifiable deer at a valid 
+# date and hour
 valid_record_key <- function(data) {
   !is.na(data$ID) & nzchar(trimws(data$ID)) &
     !is.na(data$population) & nzchar(trimws(data$population)) &

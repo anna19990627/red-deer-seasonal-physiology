@@ -1,11 +1,11 @@
 # Seasonal physiology in free-ranging red deer varies with sex and anthropogenic context
 
-This repository contains the R code used to analyse annual and daily variation in stationary heart rate, rumen temperature and activity in European red deer (*Cervus elaphus*) in six central European populations. The Manuscript that is based ond the analysis results, as well as the supplementary document are planned to be published in 2027.
+This repository contains the R code used to analyse annual and daily variation in stationary heart rate, rumen temperature and activity in European red deer (*Cervus elaphus*) in six central European populations. The Manuscript that is based on the analysis results, as well as the supplementary document are planned to be published in 2027.
 
 The analysis is organised into three parts:
 
 | Analysis | Research question | Data used in the models |
-|----------------|----------------------------------------|----------------|
+|-----------------|--------------------------------------|-----------------|
 | Temporal | How do heart rate and rumen temperature vary throughout the year and across the day? | Hourly medians |
 | Seasonal modulation | How do annual patterns of heart rate, rumen temperature and activity differ between sexes and supplementary winter-feeding regimes? | Daily medians |
 | Human footprint (HFI) | How are diel patterns of physiology and activity associated with human footprint in summer and winter? | Hourly medians + a daily HFI classification |
@@ -32,7 +32,7 @@ Open the file `clean_code_functional_ecology.Rproj`. This opens the R project an
 
 ### Step 3: Restore the R packages
 
-The project uses `renv` to record and recover the packages and their exact versions used in the analysis. When you open the project, R automatically sets up its own package environment. So even if you have previously used these packages before for other projects, `renv` will make sure you are using the same version used in this analysis to ensure redictability.
+The project uses `renv` to record and recover the packages and their exact versions used in the analysis. When you open the project, R automatically sets up its own package environment. So even if you have previously used these packages before for other projects, `renv` will make sure you are using the same version used in this analysis to ensure reproducability.
 
 In the RStudio Console, run:
 
@@ -40,7 +40,7 @@ In the RStudio Console, run:
 renv::restore()
 ```
 
-This actually installs the required package versions.Confirm the installation if R askes you to and wait for it to finish. Check the environment afterwards:
+This actually installs the required package versions. Confirm the installation if R asks you to and wait for it to finish. Check the environment afterwards:
 
 ``` r
 renv::status()
@@ -54,12 +54,12 @@ The analysis is based on the complete unfiltered hourly dataset saved in `data` 
 data/final_df.rds
 ```
 
-The dataset is **not** included in this repository. You will need to obtain it from the study authors. To reproduce the results presented in our Manuscript, this data set is necessary. Create a folder named `data` in the main project folder and place `final_df.rds`
+The dataset is **not** included in this repository. You will need to obtain it from the study authors. To reproduce the results presented in our Manuscript, this data set is necessary. Create a folder named `data` in the main project folder and place `final_df.rds` inside that folder.
 
-The input contains one record per animal and hour. The following column are present in the data set:
+The input contains one record per animal and hour. The following columns are present in the data set:
 
 | Column | Description |
-|-----------------------|------------------------------------------------|
+|------------------------|------------------------------------------------|
 | `ID` | Unique individual identifier |
 | `population` | Study population identifier |
 | `sex` | Sex, coded as `f` or `m` |
@@ -95,14 +95,14 @@ The results of individual steps are saved in a folder called `_targets/` as targ
 The pipeline creates the `outputs/` folder automatically. It contains the following subfolders:
 
 | Folder | Contents |
-|-----------------------|-------------------------------------------------|
+|------------------------|------------------------------------------------|
 | `data_summary/` | Population summaries, sample sizes, data coverage and input quality checks |
 | `diagnostics/` | Model summaries, diagnostic plots, autocorrelation, basis-dimension and more |
 | `temporal_figures/` | Annual physiological curves, diel-amplitude figures |
 | `seasonal_figures/` | Seasonal figures for sex and supplementary feeding |
 | `combined_hfi_figures/` | Combined HFI figures for summer and winter |
 
-Not every result is exported to a separate file. You can load objects you are intersted in directly into R. Use `targets::tar_manifest()` to find the names of other available objects or see the object names in the pipeline scripts. A few examples:
+Not every result is exported to a separate file. You can load objects you are interested in directly into R. Use `targets::tar_manifest()` to find the names of other available objects or see the object names in the pipeline scripts. A few examples:
 
 ``` r
 # Input quality checks and sample support
@@ -146,7 +146,7 @@ Both documents contain the detailed study methods, sample summaries, model compa
 ``` text
 clean_code_functional_ecology/
 ├── clean_code_functional_ecology.Rproj
-├── _targets.R                 # Main pipeline srtucture
+├── _targets.R                 # Main pipeline structure
 ├── renv.lock                  # Recorded R package versions
 ├── renv/                      # Package environment setup
 ├── data/                      # Dataset (not included)

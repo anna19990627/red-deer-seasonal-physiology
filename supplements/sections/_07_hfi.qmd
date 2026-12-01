@@ -1,10 +1,11 @@
+
 Approximate 95% confidence intervals for diel metrics and high-minus-low HFI contrasts were calculated from 2,000 paired coefficient simulations. Extrema and their clock times were recalculated for each simulated curve, with clock-time intervals calculated on the 24-hour cycle.
 
 ### Stationary Heart Rate
 ```{r}
 #| label: tbl-compute-hfi-hr-models
 #| results: asis
-#| tbl-cap: 'Stationary heart rate: parametric coefficients and smooth terms of the selected summer and winter HFI models. Estimates are adjusted associations; edf is effective degrees of freedom.'
+#| tbl-cap: 'Stationary heart rate: parametric coefficients and smooth terms of the selected summer and winter HFI models. Estimates are adjusted associations. edf is effective degrees of freedom.'
 
 show_hfi_models(hfi_hr_report$models, "Stationary heart rate")
 ```
@@ -12,7 +13,7 @@ show_hfi_models(hfi_hr_report$models, "Stationary heart rate")
 ```{r}
 #| label: tbl-compute-hfi-hr-validation
 #| results: asis
-#| tbl-cap: 'Stationary heart rate: summer/winter model validation, basis checks and concurvity. Lag-1 correlations use consecutive records within retained AR sequences. Residual SD describes fitted-value deciles; — denotes an unavailable check.'
+#| tbl-cap: 'Stationary heart rate: summer/winter model validation, basis checks and concurvity. Lag-1 correlations use consecutive records within retained AR sequences. Residual SD describes fitted-value deciles. — denotes an unavailable check.'
 
 show_hfi_validation(hfi_hr_report$validation, hfi_hr_report$models, "hr")
 ```
@@ -40,7 +41,7 @@ show_hfi_metrics(hfi_hr_report$metrics)
 ```{r}
 #| label: tbl-compute-hfi-tb-models
 #| results: asis
-#| tbl-cap: 'Rumen temperature: parametric coefficients and smooth terms of the selected summer and winter HFI models. Estimates are adjusted associations; edf is effective degrees of freedom.'
+#| tbl-cap: 'Rumen temperature: parametric coefficients and smooth terms of the selected summer and winter HFI models. Estimates are adjusted associations. edf is effective degrees of freedom.'
 
 show_hfi_models(hfi_tb_report$models, "Rumen temperature")
 ```
@@ -76,7 +77,7 @@ show_hfi_metrics(hfi_tb_report$metrics)
 ```{r}
 #| label: tbl-compute-hfi-activity-models
 #| results: asis
-#| tbl-cap: 'Activity: parametric coefficients and smooth terms of the selected summer and winter HFI models. Estimates are adjusted associations; edf is effective degrees of freedom.'
+#| tbl-cap: 'Activity: parametric coefficients and smooth terms of the selected summer and winter HFI models. Estimates are adjusted associations. edf is effective degrees of freedom.'
 
 show_hfi_models(hfi_activity_report$models, "Activity")
 ```
@@ -84,7 +85,7 @@ show_hfi_models(hfi_activity_report$models, "Activity")
 ```{r}
 #| label: tbl-compute-hfi-activity-validation
 #| results: asis
-#| tbl-cap: 'Activity: summer/winter model validation, basis checks and concurvity. Lag-1 correlations use consecutive records within retained AR sequences. Residual SD describes fitted-value deciles; — denotes an unavailable check.'
+#| tbl-cap: 'Activity: summer/winter model validation, basis checks and concurvity. Lag-1 correlations use consecutive records within retained AR sequences. Residual SD describes fitted-value deciles. — denotes an unavailable check.'
 
 show_hfi_validation(hfi_activity_report$validation, hfi_activity_report$models, "activity")
 ```
@@ -114,7 +115,7 @@ show_hfi_metrics(hfi_activity_report$metrics)
 #| fig-height: 10.63
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Model-standardised diel variation in activity (A–B), stationary heart rate (C–D) and rumen temperature (E–F) by HFI class during summer (left) and winter (right). Points represent model-adjusted hourly summaries, using medians for heart rate and rumen temperature and arithmetic means for activity. Lines represent predictions averaged equally across sexes and represented season days, excluding population and individual random intercepts. Shaded areas indicate approximate pointwise 95% confidence intervals. Blue denotes Low HFI (≤ 6.6) and orange denotes High HFI (> 6.6). Axis scales vary among responses and seasons.'
+#| fig-cap: 'Model-standardised diel variation in activity (A–B), stationary heart rate (C–D) and rumen temperature (E–F) by HFI class during summer (left) and winter (right). Points represent model-adjusted hourly summaries, using medians for heart rate and rumen temperature (Student-t) and arithmetic means for activity (Gaussian). Lines represent predictions averaged equally across sexes and represented season days, excluding population and individual random intercepts. Shaded areas indicate approximate pointwise 95% confidence intervals. Blue denotes Low HFI (≤ 6.6) and orange denotes High HFI (> 6.6). Axis scales vary among responses and seasons.'
 
 stopifnot(!is.null(report$hfi_combined_supplement_figure))
 print(report$hfi_combined_supplement_figure)

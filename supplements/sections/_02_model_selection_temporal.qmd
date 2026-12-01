@@ -7,7 +7,7 @@ Five candidate structures were compared for $f_{\mathrm{H}}$ and $T_{\mathrm{b}}
 ```{r}
 #| label: tbl-compute-hr-temporal-selection
 #| results: asis
-#| tbl-cap: 'Model selection for temporal variation in stationary heart rate ($f_{\mathrm{H}}$).'
+#| tbl-cap: 'Model selection for temporal variation in stationary heart rate'
 
 show_temporal_selection(report$selection$hr)
 ```
@@ -17,7 +17,7 @@ show_temporal_selection(report$selection$hr)
 ```{r}
 #| label: tbl-compute-tb-temporal-selection
 #| results: asis
-#| tbl-cap: 'Model selection for temporal variation in rumen temperature ($T_{\mathrm{b}}$).'
+#| tbl-cap: 'Model selection for temporal variation in rumen temperature'
 
 show_temporal_selection(report$selection$tb)
 ```
