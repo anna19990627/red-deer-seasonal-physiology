@@ -160,8 +160,55 @@ plot_hfi_diel <- function(prediction, observations = NULL, y_label = NULL) {
     hfi_plot_theme()
 }
 
+# Selected winter HFI contrasts for figure annotations ----------------
+
+hfi_winter_label <- function(prediction) {
+  
+  d <- prediction$predictions
+  contrast <- prediction$contrasts
+  
+  # Reuse the existing diel metric calculations.
+  low <- d[d$HFI_class == "Low HFI", ]
+  high <- d[d$HFI_class == "High HFI", ]
+  
+  low_metrics <- hfi_curve_summary(low$fit, low$Hour)
+  high_metrics <- hfi_curve_summary(high$fit, high$Hour)
+  
+  diff_metrics <- hfi_curve_summary(
+    contrast$fit, contrast$Hour
+  )
+  
+  delta_amplitude <- high_metrics$amplitude -
+    low_metrics$amplitude
+  
+  # Select the most relevant information for each response.
+  switch(
+    prediction$settings$response,
+    
+    activity = sprintf(
+      "%s: %+.1f pp\n%s: %+.1f pp\n\u0394 amplitude: %+.1f pp",
+      hfi_clock(diff_metrics$max_hour),
+      diff_metrics$maximum,
+      hfi_clock(diff_metrics$min_hour),
+      diff_metrics$minimum,
+      delta_amplitude
+    ),
+    
+    HR = sprintf(
+      "\u0394 mean: %+.1f bpm\n\u0394 amplitude: %+.1f bpm",
+      diff_metrics$mean,
+      delta_amplitude
+    ),
+    
+    TB = sprintf(
+      "\u0394 amplitude: %+.3f °C",
+      delta_amplitude
+    )
+  )
+}
+
 # 3. Combined six-panel main and supplementary figures -------------------------
-# Activity A/B, HR C/D, TB E/F; summer left, winter right.
+# Activity a/b, HR c/d, TB e/f; summer left, winter right.
 
 make_hfi_combined_figure <- function(predictions, observations = NULL) {
   
@@ -194,7 +241,28 @@ make_hfi_combined_figure <- function(predictions, observations = NULL) {
     
     observed_panel <- if (is.null(observations)) NULL else observations[[key]]
     
-    plot_hfi_diel(prediction, observations = observed_panel) +
+    p <- plot_hfi_diel(
+      prediction,
+      observations = observed_panel
+    )
+    
+    # Highlight the most relevant winter HFI contrasts.
+    if (seasons[i] == "Winter" && is.null(observations)) {
+      
+      p <- p +
+        ggplot2::annotate(
+          "label",
+          x = 12,
+          y = Inf,
+          label = hfi_winter_label(prediction),
+          vjust = 1.15,
+          size = 3,
+          fill = "white",
+          linewidth = 0
+        )
+    }
+    
+    p +
       ggplot2::labs(
         title = if (i <= 2L) seasons[i] else NULL,
         x = if (i >= 5L) "Hour of day" else NULL,
@@ -220,7 +288,7 @@ make_hfi_combined_figure <- function(predictions, observations = NULL) {
   patchwork::wrap_plots(
     panels, ncol = 2L, nrow = 3L, guides = "collect"
   ) +
-    patchwork::plot_annotation(tag_levels = "A") &
+    patchwork::plot_annotation(tag_levels = "a") &
     ggplot2::theme(
       legend.position = "bottom",
       legend.box = "horizontal",

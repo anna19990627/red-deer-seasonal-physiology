@@ -115,7 +115,7 @@ show_hfi_metrics(hfi_activity_report$metrics)
 #| fig-height: 10.63
 #| fig-dpi: 300
 #| fig-align: center
-#| fig-cap: 'Model-standardised diel variation in activity (A–B), stationary heart rate (C–D) and rumen temperature (E–F) by HFI class during summer (left) and winter (right). Points represent model-adjusted hourly summaries, using medians for heart rate and rumen temperature (Student-t) and arithmetic means for activity (Gaussian). Lines represent predictions averaged equally across sexes and represented season days, excluding population and individual random intercepts. Shaded areas indicate approximate pointwise 95% confidence intervals. Blue denotes Low HFI (≤ 6.6) and orange denotes High HFI (> 6.6). Axis scales vary among responses and seasons.'
+#| fig-cap: 'Model-standardised diel variation in activity (a–b), stationary heart rate (c–d) and rumen temperature (e–f) by HFI class during summer (left) and winter (right). Points represent model-adjusted hourly summaries, using medians for heart rate and rumen temperature (Student-t) and arithmetic means for activity (Gaussian). Lines represent predictions averaged equally across sexes and represented season days, excluding population and individual random intercepts. Shaded areas indicate approximate pointwise 95% confidence intervals. Blue denotes Low HFI (≤ 6.6) and orange denotes High HFI (> 6.6). Axis scales vary among responses and seasons.'
 
 stopifnot(!is.null(report$hfi_combined_supplement_figure))
 print(report$hfi_combined_supplement_figure)
