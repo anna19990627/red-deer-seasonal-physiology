@@ -162,7 +162,7 @@ print(report$seasonal_sex_supplement$tb)
 print(report$seasonal_feeding_supplement$tb)
 ```
 
-### Activity
+### Activity: daily median
 
 #### Final model summary
 
@@ -240,4 +240,78 @@ print(report$seasonal_sex_supplement$activity)
 #| fig-cap: 'Annual variation in activity in supplemented (green) and unsupplemented (grey) animals.'
 
 print(report$seasonal_feeding_supplement$activity)
+```
+
+### Activity: daily maximum of hourly medians
+
+The response was the maximum of the retained hourly median activity values within each animal-day, restricted to days with at least 20 distinct hours with valid activity observations. This complementary analysis provides behavioural context for sex-specific seasonal physiological patterns. Its candidate-model ranking and diagnostics are evaluated separately from those for daily median activity.
+
+#### Final model summary
+
+```{r}
+#| label: tbl-compute-seasonal-activity-max-model-summary
+#| results: asis
+#| tbl-cap: !expr 'sprintf("Final AIC-selected seasonal GAMM for the daily maximum of hourly median activity (selected model %s; adjusted R² = %.3f; deviance explained = %.1f%%; n = %s).", report$seasonal_selection$activity_max$best_model_name, summary(report$seasonal_models$activity_max)$r.sq, 100 * summary(report$seasonal_models$activity_max)$dev.expl, report_number(stats::nobs(report$seasonal_models$activity_max)))'
+
+show_model_summary(
+  report$seasonal_models$activity_max,
+  "Daily maximum of hourly median activity",
+  show_fit = FALSE
+)
+```
+
+#### Model validation
+
+```{r}
+#| label: tbl-compute-seasonal-activity-max-validation
+#| results: asis
+#| tbl-cap: 'Diagnostic summary for the seasonal model of daily maximum hourly median activity.'
+
+show_full_validation(
+  report$seasonal_validation$activity_max,
+  response = "activity",
+  analysis = "seasonal",
+  model = report$seasonal_models$activity_max
+)
+```
+
+```{r}
+#| label: fig-compute-supfig-seasonal-activity-max-qq
+#| fig-width: 6
+#| fig-height: 5
+#| fig-align: center
+#| fig-cap: 'Q–Q diagnostics for the seasonal model of daily maximum hourly median activity.'
+
+plot_model_qq(
+  report$seasonal_models$activity_max,
+  "Daily maximum of hourly median activity"
+)
+```
+
+#### Model-derived seasonal metrics
+
+```{r}
+#| label: tbl-compute-seasonal-activity-max-sex-metrics
+#| results: asis
+#| tbl-cap: 'Seasonal metrics and male-minus-female contrasts for the daily maximum of hourly median activity, standardised over feeding regime and population.'
+
+show_seasonal_metrics(
+  report$seasonal_intervals$activity_max,
+  focal = "sex_all",
+  kind = "both",
+  response = "activity"
+)
+```
+
+#### Seasonal trajectories
+
+```{r}
+#| label: fig-compute-supfig-seasonal-sex-activity-max
+#| fig-width: 7.2
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+#| fig-cap: 'Annual variation in the daily maximum of hourly median activity in females (orange) and males (blue), restricted to animal-days with at least 20 distinct valid hourly observations.'
+
+print(report$seasonal_sex_supplement$activity_max)
 ```

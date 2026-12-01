@@ -18,22 +18,27 @@ REPORT_TARGETS <- list(
   ),
   seasonal_selection = c(
     hr = "seasonal_hr_selection", tb = "seasonal_tb_selection",
-    activity = "seasonal_activity_selection"
+    activity = "seasonal_activity_selection",
+    activity_max = "seasonal_activity_max_selection"
   ),
   seasonal_models = c(
-    hr = "seasonal_hr_final", tb = "seasonal_tb_final", activity = "seasonal_activity_final"
+    hr = "seasonal_hr_final", tb = "seasonal_tb_final", activity = "seasonal_activity_final",
+    activity_max = "seasonal_activity_max_final"
   ),
   seasonal_validation = c(
     hr = "seasonal_hr_validation", tb = "seasonal_tb_validation",
-    activity = "seasonal_activity_validation"
+    activity = "seasonal_activity_validation",
+    activity_max = "seasonal_activity_max_validation"
   ),
   seasonal_intervals = c(
     hr = "seasonal_hr_intervals", tb = "seasonal_tb_intervals",
-    activity = "seasonal_activity_intervals"
+    activity = "seasonal_activity_intervals",
+    activity_max = "seasonal_activity_max_intervals"
   ),
   seasonal_sex_supplement = c(
     hr = "seasonal_hr_sex_supp_plot", tb = "seasonal_tb_sex_supp_plot",
-    activity = "seasonal_activity_sex_supp_plot"
+    activity = "seasonal_activity_sex_supp_plot",
+    activity_max = "seasonal_activity_max_sex_supp_plot"
   ),
   seasonal_feeding_supplement = c(
     hr = "seasonal_hr_feeding_supp_plot", tb = "seasonal_tb_feeding_supp_plot",
@@ -187,7 +192,12 @@ show_support <- function(support, analysis_name) {
       response,
       HR = "Stationary heart rate",
       TB = "Rumen temperature",
-      activity = "Activity"
+      activity = if (analysis_name == "seasonal") {
+        "Activity: daily median"
+      } else {
+        "Activity"
+      },
+      activity_max = "Activity: daily maximum of hourly medians"
     ),
     Sex = dplyr::recode(
       sex,

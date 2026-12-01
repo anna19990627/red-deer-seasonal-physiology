@@ -83,8 +83,12 @@ prepare_model_input <- function(raw_data, data_with_coverage) {
 
 make_model_data <- function(model_input, response,
                             analysis = c("temporal", "seasonal", "hfi"),
-                            season = NULL) {
+                            season = NULL,
+                            daily_stat = c("median", "max"),
+                            min_hours = 20L) {
+  
   analysis <- match.arg(analysis)
+  daily_stat <- match.arg(daily_stat)
   if (!response %in% names(RESPONSE_COLUMNS)) {
     stop("Unknown response: ", response)
   }
@@ -141,6 +145,16 @@ make_model_data <- function(model_input, response,
     if (any(metadata$n_metadata != 1L)) {
       stop("Conflicting sex/feeding metadata within an animal-day; review privately before aggregation.")
     }
+    
+    # Require sufficient hourly coverage for daily maxima.
+    if (daily_stat == "max") {
+      
+      d <- d %>%
+        group_by(population, ID, date) %>%
+        filter(n_distinct(floor(Hour)) >= min_hours) %>%
+        ungroup()
+      
+    }
 
     d <- d %>%
       group_by(
@@ -149,7 +163,11 @@ make_model_data <- function(model_input, response,
         date, doy
       ) %>%
       summarise(
-        y = median(y, na.rm = TRUE),
+        y = if (daily_stat == "max") {
+          max(y, na.rm = TRUE)
+        } else {
+          median(y, na.rm = TRUE)
+        },
         n_hourly_records = n(),
         .groups = "drop"
       ) %>%

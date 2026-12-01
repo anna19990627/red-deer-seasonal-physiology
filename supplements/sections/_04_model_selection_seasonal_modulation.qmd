@@ -22,7 +22,7 @@ show_temporal_selection(report$seasonal_selection$hr)
 show_temporal_selection(report$seasonal_selection$tb)
 ```
 
-### Activity
+### Activity: daily median
 
 ```{r}
 #| label: tbl-compute-activity-seasonal-selection
@@ -30,4 +30,14 @@ show_temporal_selection(report$seasonal_selection$tb)
 #| tbl-cap: 'Seasonal candidate-model ranking for activity.'
 
 show_temporal_selection(report$seasonal_selection$activity)
+```
+
+### Activity: daily maximum of hourly medians
+
+```{r}
+#| label: tbl-compute-activity-max-seasonal-selection
+#| results: asis
+#| tbl-cap: 'Seasonal candidate-model ranking for the daily maximum of hourly median activity.'
+
+show_temporal_selection(report$seasonal_selection$activity_max)
 ```

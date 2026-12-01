@@ -24,6 +24,12 @@ seasonal_targets <- list(
     make_model_data(model_input, "activity", "seasonal")
   ),
   
+  tar_target(
+    act_max_seasonal,
+    make_model_data(model_input, "activity", "seasonal",
+      daily_stat = "max", min_hours = 20L)
+  ),
+  
   # 2. Activity --------------------------------------------------------
   
   ## 2.1 Activity: ML candidate selection ---------------------------------
@@ -31,6 +37,11 @@ seasonal_targets <- list(
   tar_target(
     seasonal_activity_selection,
     fit_seasonal_selection(act_seasonal)
+  ),
+  
+  tar_target(
+    seasonal_activity_max_selection,
+    fit_seasonal_selection(act_max_seasonal)
   ),
   
   ## 2.2 Activity: final and matched no-AR fits ---------------------------
@@ -61,6 +72,32 @@ seasonal_targets <- list(
     )
   ),
   
+  tar_target(
+    seasonal_activity_max_final,
+    fit_seasonal_final(
+      act_max_seasonal,
+      model_id = seasonal_activity_max_selection$best_model_name,
+      k_doy = 12,
+      k_feeding = 12,
+      k_sex = 12,
+      k_pop = 6,
+      rho_value = 0.5
+    )
+  ),
+  
+  tar_target(
+    seasonal_activity_max_noAR,
+    fit_seasonal_final(
+      act_max_seasonal,
+      model_id = seasonal_activity_max_selection$best_model_name,
+      k_doy = 12,
+      k_feeding = 12,
+      k_sex = 12,
+      k_pop = 6,
+      rho_value = 0
+    )
+  ),
+  
   ## 2.3 Activity: validation and diagnostic files ------------------------
   
   tar_target(
@@ -83,6 +120,26 @@ seasonal_targets <- list(
     format = "file"
   ),
   
+  tar_target(
+    seasonal_activity_max_validation,
+    validate_seasonal_model(
+      seasonal_activity_max_final,
+      seasonal_activity_max_noAR,
+      act_max_seasonal,
+      response = "activity"
+    )
+  ),
+  
+  tar_target(
+    seasonal_activity_max_diagnostic_files,
+    save_seasonal_diagnostics(
+      seasonal_activity_max_final,
+      seasonal_activity_max_validation,
+      response = "activity_max"
+    ),
+    format = "file"
+  ),
+  
   # 2.4 Activity: annual predictions ----------------------------
   
   tar_target(
@@ -90,6 +147,14 @@ seasonal_targets <- list(
     predict_seasonal_annual(
       seasonal_activity_final,
       act_seasonal
+    )
+  ),
+  
+  tar_target(
+    seasonal_activity_max_annual,
+    predict_seasonal_annual(
+      seasonal_activity_max_final,
+      act_max_seasonal
     )
   ),
   
@@ -103,6 +168,24 @@ seasonal_targets <- list(
     seasonal_activity_intervals,
     simulate_seasonal_metrics(
       seasonal_activity_final, act_seasonal, seasonal_activity_metrics,
+      response = "activity"
+    )
+  ),
+  
+  tar_target(
+    seasonal_activity_max_metrics,
+    extract_seasonal_metrics(
+      seasonal_activity_max_annual,
+      "activity"
+    )
+  ),
+  
+  tar_target(
+    seasonal_activity_max_intervals,
+    simulate_seasonal_metrics(
+      seasonal_activity_max_final,
+      act_max_seasonal,
+      seasonal_activity_max_metrics,
       response = "activity"
     )
   ),
@@ -506,6 +589,17 @@ seasonal_targets <- list(
       annual = seasonal_activity_annual,
       focal = "feeding_all",
       y_label = "Activity (%)"
+    )
+  ),
+  
+  tar_target(
+    seasonal_activity_max_sex_supp_plot,
+    plot_seasonal_standardised_supplement(
+      dat = act_max_seasonal,
+      model = seasonal_activity_max_final,
+      annual = seasonal_activity_max_annual,
+      focal = "sex_all",
+      y_label = "Peak daily activity (%)"
     )
   )
   
