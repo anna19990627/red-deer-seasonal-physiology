@@ -165,3 +165,16 @@ show_temporal_diel_metrics(
 
 print(report$diel_observed_plots$tb)
 ```
+
+### Annual-average diel rhythms
+
+```{r}
+#| label: fig-temporal-mean-diel
+#| fig-width: 9
+#| fig-height: 4.6
+#| fig-dpi: 300
+#| fig-align: center
+#| fig-cap: 'Annual-average diel rhythms of stationary heart rate (a) and rumen temperature (b). Grey points represent means of hourly medians pooled across animals and years for each day of year and subsequently averaged across represented days. Black lines represent model predictions averaged equally across all 365 days, excluding population and individual random intercepts. Shaded areas indicate approximate pointwise 95% confidence intervals. Labels indicate the predicted minima and maxima and their corresponding clock times (UTC).'
+
+print(report$mean_diel_plot)
+```

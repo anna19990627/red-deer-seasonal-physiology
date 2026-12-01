@@ -16,6 +16,7 @@ REPORT_TARGETS <- list(
   diel_observed_plots = c(
     hr = "temporal_hr_diel_observed_plot", tb = "temporal_tb_diel_observed_plot"
   ),
+  mean_diel_plot = "temporal_mean_diel_supp_plot",
   seasonal_selection = c(
     hr = "seasonal_hr_selection", tb = "seasonal_tb_selection",
     activity = "seasonal_activity_selection",

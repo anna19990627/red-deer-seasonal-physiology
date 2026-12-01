@@ -432,3 +432,53 @@ simulate_temporal_metrics <- function(
   
   intervals
 }
+
+# 5. Annual-average diel predictions --------------------------------
+
+predict_temporal_mean_diel <- function(model, dat) {
+  
+  hours <- seq(0, 24, by = 0.25)
+  
+  # Predict each clock time across all 365 days.
+  grid <- tidyr::expand_grid(
+    Hour = hours,
+    doy = 1:365
+  ) |>
+    dplyr::mutate(
+      population = factor(
+        levels(factor(dat$population))[1],
+        levels = levels(factor(dat$population))
+      ),
+      ID = factor(
+        levels(factor(dat$ID))[1],
+        levels = levels(factor(dat$ID))
+      )
+    )
+  
+  X <- stats::predict(
+    model,
+    newdata = grid,
+    type = "lpmatrix",
+    discrete = FALSE
+  )
+  
+  # Exclude population and individual random intercepts.
+  re_cols <- grepl(
+    "^s\\((population|ID)\\)",
+    colnames(X)
+  )
+  
+  X[, re_cols] <- 0
+  
+  # Average predictions equally across the annual cycle.
+  X_hourly <- rowsum(
+    X,
+    group = match(grid$Hour, hours),
+    reorder = TRUE
+  ) / 365
+  
+  dplyr::bind_cols(
+    tibble::tibble(Hour = hours),
+    linear_estimates(X_hourly, model)
+  )
+}

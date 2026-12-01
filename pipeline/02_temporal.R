@@ -275,5 +275,33 @@ temporal_targets <- list(
       tb_temporal,
       "Diel rumen-temperature amplitude (°C)"
     )
+  ),
+  
+  # 6. Annual-average diel physiology: SUPPLEMENT ---------------------
+  
+  tar_target(
+    temporal_hr_mean_diel,
+    predict_temporal_mean_diel(
+      temporal_hr_final,
+      hr_temporal
+    )
+  ),
+  
+  tar_target(
+    temporal_tb_mean_diel,
+    predict_temporal_mean_diel(
+      temporal_tb_final,
+      tb_temporal
+    )
+  ),
+  
+  tar_target(
+    temporal_mean_diel_supp_plot,
+    make_temporal_mean_diel_figure(
+      hr_dat = hr_temporal,
+      tb_dat = tb_temporal,
+      hr_predictions = temporal_hr_mean_diel,
+      tb_predictions = temporal_tb_mean_diel
+    )
   )
 )

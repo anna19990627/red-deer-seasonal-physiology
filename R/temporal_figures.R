@@ -863,3 +863,165 @@ save_temporal_diel_figure <- function(
                   compression = "lzw", bg = "white")
   c(pdf_file, tiff_file)
 }
+
+# 11. Annual-average diel rhythm with observations ------------------
+
+plot_temporal_mean_diel <- function(
+    dat, predictions, y_label, unit, digits = 1L
+) {
+  
+  observed <- summarise_temporal_mean_diel(dat)
+  
+  # Find extrema without counting midnight twice.
+  curve <- predictions |>
+    dplyr::filter(Hour < 24)
+  
+  extrema <- curve[c(
+    which.min(curve$fit),
+    which.max(curve$fit)
+  ), ] |>
+    dplyr::mutate(
+      type = c("Minimum", "Maximum"),
+      minutes = as.integer(round(Hour * 60)),
+      time = sprintf(
+        "%02d:%02d",
+        minutes %/% 60,
+        minutes %% 60
+      ),
+      label = paste0(
+        type, "\n",
+        sprintf("%.*f", digits, fit), " ", unit,
+        "\n", time
+      )
+    )
+  
+  # Position labels away from the curve and plot boundaries.
+  y_span <- diff(range(curve$fit))
+  
+  extrema <- extrema |>
+    dplyr::mutate(
+      label_x = pmax(3.5, pmin(20.5, Hour)),
+      label_y = fit + c(-0.15, 0.15) * y_span
+    )
+  
+  ggplot2::ggplot() +
+    
+    # Observed hourly summaries.
+    ggplot2::geom_point(
+      data = observed,
+      ggplot2::aes(Hour, y_obs),
+      colour = "grey45",
+      alpha = 0.5,
+      size = 1.8
+    ) +
+    
+    # Pointwise 95% confidence intervals.
+    ggplot2::geom_ribbon(
+      data = predictions,
+      ggplot2::aes(
+        x = Hour,
+        ymin = lower,
+        ymax = upper
+      ),
+      fill = "grey75",
+      alpha = 0.4
+    ) +
+    
+    # Fitted diel trajectory.
+    ggplot2::geom_line(
+      data = predictions,
+      ggplot2::aes(Hour, fit),
+      linewidth = 1.1,
+      colour = "black"
+    ) +
+    
+    # Connect extrema to their labels.
+    ggplot2::geom_segment(
+      data = extrema,
+      ggplot2::aes(
+        x = Hour, y = fit,
+        xend = label_x, yend = label_y
+      ),
+      colour = "grey45",
+      linewidth = 0.35
+    ) +
+    
+    ggplot2::geom_point(
+      data = extrema,
+      ggplot2::aes(Hour, fit),
+      size = 2,
+      shape = 21,
+      fill = "white"
+    ) +
+    
+    ggplot2::geom_label(
+      data = extrema,
+      ggplot2::aes(
+        x = label_x,
+        y = label_y,
+        label = label
+      ),
+      size = 3,
+      linewidth = 0,
+      fill = "white"
+    ) +
+    
+    ggplot2::scale_x_continuous(
+      breaks = seq(0, 24, by = 4),
+      limits = c(0, 24)
+    ) +
+    
+    ggplot2::scale_y_continuous(
+      expand = ggplot2::expansion(
+        mult = c(0.18, 0.18)
+      )
+    ) +
+    
+    ggplot2::labs(
+      x = "Hour of day (UTC)",
+      y = y_label
+    ) +
+    
+    ggplot2::theme_classic(base_size = 12) +
+    
+    ggplot2::theme(
+      axis.text = ggplot2::element_text(
+        colour = "black"
+      ),
+      panel.grid.major.y = ggplot2::element_line(
+        colour = "grey88",
+        linewidth = 0.3
+      )
+    )
+}
+
+# 12. Combined annual-average diel figure --------------------------
+
+make_temporal_mean_diel_figure <- function(
+    hr_dat, tb_dat, hr_predictions, tb_predictions
+) {
+  
+  hr <- plot_temporal_mean_diel(
+    dat = hr_dat,
+    predictions = hr_predictions,
+    y_label = "Stationary heart rate (bpm)",
+    unit = "bpm",
+    digits = 1L
+  )
+  
+  tb <- plot_temporal_mean_diel(
+    dat = tb_dat,
+    predictions = tb_predictions,
+    y_label = "Rumen temperature (°C)",
+    unit = "°C",
+    digits = 3L
+  )
+  
+  patchwork::wrap_plots(
+    hr, tb,
+    ncol = 2
+  ) +
+    patchwork::plot_annotation(
+      tag_levels = "a"
+    )
+}

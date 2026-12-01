@@ -72,3 +72,36 @@ summarise_temporal_observations <- function(dat, min_hours = 18) {
   observed
 }
 
+# 2. Descriptive annual-average diel observations -------------------
+
+summarise_temporal_mean_diel <- function(dat) {
+  
+  # Pool observations within each day-of-year and hourly bin.
+  dat |>
+    dplyr::filter(
+      is.finite(y),
+      doy %in% 1:365,
+      is.finite(Hour),
+      Hour >= 0,
+      Hour < 24
+    ) |>
+    dplyr::mutate(
+      Hour = as.integer(floor(Hour))
+    ) |>
+    dplyr::group_by(doy, Hour) |>
+    dplyr::summarise(
+      hourly_median = stats::median(y),
+      n_records = dplyr::n(),
+      .groups = "drop"
+    ) |>
+    
+    # Give each represented day of year equal weight per hour.
+    dplyr::group_by(Hour) |>
+    dplyr::summarise(
+      y_obs = mean(hourly_median),
+      n_days = dplyr::n(),
+      n_records = sum(n_records),
+      .groups = "drop"
+    ) |>
+    dplyr::arrange(Hour)
+}
