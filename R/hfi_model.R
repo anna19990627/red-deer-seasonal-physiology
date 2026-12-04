@@ -5,9 +5,63 @@
 # Compare M0-M2 using ML/AIC, then refit the selected structure with fREML/AR(1).
 # M2 uses a reference diel smooth plus an ordered-factor High-HFI deviation.
 
-# 1. Prepare model data --------------------------------------------------------
-# Select one response/season and create the factors used by the GAMMs.
+# 1. Model formulas ----------------------------------------------------
+# Build the selected structure with response/season-specific final dimensions.
 
+make_hfi_formula <- function(model_id, k_hour, k_hfi, k_season,
+                             k_interact = c(k_hour, k_season)) {
+  
+  formulas <- list(
+    
+    # M0: shared diel and within-season patterns, adjusted for sex.
+    M0 = y ~
+      sex +
+      s(Hour, bs = "cc", k = k_hour) +
+      s(season_day, bs = "cr", k = k_season) +
+      ti(Hour, season_day, bs = c("cc", "cr"), k = k_interact) +
+      s(population, bs = "re") +
+      s(ID, bs = "re"),
+    
+    # M1: M0 + constant High-minus-Low HFI difference.
+    M1 = y ~
+      sex + HFI_class +
+      s(Hour, bs = "cc", k = k_hour) +
+      s(season_day, bs = "cr", k = k_season) +
+      ti(Hour, season_day, bs = c("cc", "cr"), k = k_interact) +
+      s(population, bs = "re") +
+      s(ID, bs = "re"),
+    
+    # M2: M1 + High-HFI deviation from the Low-HFI reference diel curve.
+    # HFI_by is ordered, so its first level (Low HFI) has no by-smooth.
+    M2 = y ~
+      sex + HFI_class +
+      s(Hour, bs = "cc", k = k_hour) +
+      s(Hour, by = HFI_by, bs = "cc", k = k_hfi) +
+      s(season_day, bs = "cr", k = k_season) +
+      ti(Hour, season_day, bs = c("cc", "cr"), k = k_interact) +
+      s(population, bs = "re") +
+      s(ID, bs = "re")
+  )
+  
+  if (length(model_id) != 1 || !model_id %in% names(formulas)) {
+    stop("Unknown HFI model: ", model_id)
+  }
+  
+  formulas[[model_id]]
+}
+
+# 2. Model family and data preparation --------------------------------------
+
+
+hfi_family <- function(response) {
+  if (response %in% c("HR", "TB")) {
+    mgcv::scat(link = "identity")
+  } else {
+    stats::gaussian(link = "identity")
+  }
+}
+
+# Select one response/season and create the factors used by the GAMMs.
 prepare_hfi_model_data <- function(dat, response, season) {
   
   # Check the requested response/season and required model columns.
@@ -76,17 +130,9 @@ prepare_hfi_model_data <- function(dat, response, season) {
   prepare_hourly_ar(dat)
 }
 
-# 2. Candidate model selection ------------------------------------------------
+# 3. Candidate model selection ------------------------------------------------
 # M0: time and sex only; M1: additional average HFI difference;
 # M2: additional HFI-related deviation from the baseline diel rhythm.
-
-hfi_family <- function(response) {
-  if (response %in% c("HR", "TB")) {
-    mgcv::scat(link = "identity")
-  } else {
-    stats::gaussian(link = "identity")
-  }
-}
 
 fit_hfi_selection <- function(dat, k = 6) {
   
@@ -165,54 +211,7 @@ fit_hfi_selection <- function(dat, k = 6) {
   ))
 }
 
-# 3. Selected-model formula ----------------------------------------------------
-# Build the selected structure with response/season-specific final dimensions.
-
-make_hfi_formula <- function(model_id, k_hour, k_hfi, k_season,
-                             k_interact = c(k_hour, k_season)) {
-  
-  formulas <- list(
-    
-    # M0: shared diel and within-season patterns, adjusted for sex.
-    M0 = y ~
-      sex +
-      s(Hour, bs = "cc", k = k_hour) +
-      s(season_day, bs = "cr", k = k_season) +
-      ti(Hour, season_day, bs = c("cc", "cr"), k = k_interact) +
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    # M1: M0 + constant High-minus-Low HFI difference.
-    M1 = y ~
-      sex + HFI_class +
-      s(Hour, bs = "cc", k = k_hour) +
-      s(season_day, bs = "cr", k = k_season) +
-      ti(Hour, season_day, bs = c("cc", "cr"), k = k_interact) +
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    # M2: M1 + High-HFI deviation from the Low-HFI reference diel curve.
-    # HFI_by is ordered, so its first level (Low HFI) has no by-smooth.
-    M2 = y ~
-      sex + HFI_class +
-      s(Hour, bs = "cc", k = k_hour) +
-      s(Hour, by = HFI_by, bs = "cc", k = k_hfi) +
-      s(season_day, bs = "cr", k = k_season) +
-      ti(Hour, season_day, bs = c("cc", "cr"), k = k_interact) +
-      s(population, bs = "re") +
-      s(ID, bs = "re")
-  )
-  
-  if (length(model_id) != 1 || !model_id %in% names(formulas)) {
-    stop("Unknown HFI model: ", model_id)
-  }
-  
-  formulas[[model_id]]
-}
-
-
-
-# 5. Final model fitting -------------------------------------------------------
+# 4. Final model fitting -------------------------------------------------------
 # Pass the final k values and rho explicitly from pipeline/04_hfi.R.
 # A companion fit with rho = 0 is used for residual diagnostics.
 
@@ -300,7 +299,7 @@ fit_hfi_final <- function(
   return(stamp_model_rows(m_final, dat))
 }
 
-# 6. Model validation ----------------------------------------------------------
+# 5. Model validation ----------------------------------------------------------
 # Reuse the shared diagnostics and add descriptive residuals by population,
 # HFI class and clock hour. 
 
