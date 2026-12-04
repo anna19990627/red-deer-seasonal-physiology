@@ -191,6 +191,24 @@ prepare_model_input <- function(data, daily) {
 
 # 6. Analysis-specific datasets --------------------------------------------
 
+# Sort hourly observations and identify the start of each AR(1) sequence.
+# Start a new sequence for each animal, after gaps exceeding three hours
+# or at non-increasing timestamps.
+
+prepare_hourly_ar <- function(dat) {
+  
+  dat |>
+    dplyr::arrange(ID, datetime) |>
+    dplyr::group_by(ID) |>
+    dplyr::mutate(
+      dt_hours = as.numeric(
+        difftime(datetime, dplyr::lag(datetime), units = "hours")
+      ),
+      AR_start = is.na(dt_hours) | dt_hours > 3 | dt_hours <= 0
+    ) |>
+    dplyr::ungroup()
+}
+
 # Prepare one dataset for a selected response and analysis.
 make_model_data <- function(model_input, response,
                             analysis = c("temporal", "seasonal", "hfi"),
@@ -298,22 +316,9 @@ make_model_data <- function(model_input, response,
     return(d)
   }
   
-  # TEMPORAL AND HFI: retain hourly observations.
-  # Start a new AR(1) sequence for each animal, after gaps over three hours
-  # or at non-increasing timestamps. The AR(1) in bam() uses observation order,
-  # not elapsed time.
-  d <- d |>
-    dplyr::arrange(ID, datetime) |>
-    dplyr::group_by(ID) |>
-    dplyr::mutate(
-      dt_hours = as.numeric(
-        difftime(datetime, dplyr::lag(datetime), units = "hours")
-      ),
-      AR_start = is.na(dt_hours) | dt_hours > 3 | dt_hours <= 0
-    ) |>
-    dplyr::ungroup()
-  
-  d
+  # Temporal and HFI analyses: retain hourly observations
+  # and prepare AR(1) sequences.
+  prepare_hourly_ar(d)
 }
 
 # Combine the summer and winter hourly datasets for one response.

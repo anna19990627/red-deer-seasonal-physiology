@@ -6,11 +6,58 @@
 # Final basis sizes and rho values are specified in pipeline/02_temporal.R.
 # Functions only: sourcing this file does not run analyses.
 
-# 1. Candidate model selection -------------------------------------------------
+# 1. Model formulas ----------------------------------------------------
+
+make_temporal_formula <- function(model_id, k_doy, k_hour,
+                                  k_interact) {
+  
+  formulas <- list(
+    
+    # random intercept only
+    M0 = y ~
+      s(population, bs = "re") +
+      s(ID, bs = "re"),
+    
+    # seasonal smooth
+    M1 = y ~
+      s(doy, bs = "cc", k = k_doy) +
+      s(population, bs = "re") +
+      s(ID, bs = "re"),
+    
+    # diel smooth
+    M2 = y ~
+      s(Hour, bs = "cc", k = k_hour) +
+      s(population, bs = "re") +
+      s(ID, bs = "re"),
+    
+    # diel + seasonal
+    M3 = y ~
+      s(doy, bs = "cc", k = k_doy) +
+      s(Hour, bs = "cc", k = k_hour) +
+      s(population, bs = "re") +
+      s(ID, bs = "re"),
+    
+    # diel, seasonal and interaction
+    M4 = y ~
+      s(doy, bs = "cc", k = k_doy) +
+      s(Hour, bs = "cc", k = k_hour) +
+      ti(Hour, doy, bs = c("cc", "cc"), k = k_interact) +
+      s(population, bs = "re") +
+      s(ID, bs = "re")
+  )
+  
+  if (!model_id %in% names(formulas)) {
+    stop("Unknown temporal model: ", model_id)
+  }
+  
+  formulas[[model_id]]
+}
+
+# 2. Candidate model selection -------------------------------------------------
 
 fit_temporal_selection <- function(dat, k = 6) {
   
-  # Stop early if essential measurements or model variables are invalid.
+  # Check that the data contain all required and valid model variables.
   
   required <- c("y", "doy", "Hour", "population", "ID", "w")
   
@@ -36,39 +83,6 @@ fit_temporal_selection <- function(dat, k = 6) {
   dat$population <- factor(dat$population)
   dat$ID <- factor(dat$ID)
   
-  # M0: random intercepts only; M1: annual cycle; M2: diel cycle;
-  # M3: both cycles; M4: both cycles with a seasonal diel interaction.
-  
-  formulas <- list(
-    
-    M0 = y ~
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    M1 = y ~
-      s(doy, bs = "cc", k = k) +
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    M2 = y ~
-      s(Hour, bs = "cc", k = k) +
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    M3 = y ~
-      s(doy, bs = "cc", k = k) +
-      s(Hour, bs = "cc", k = k) +
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    M4 = y ~
-      s(doy, bs = "cc", k = k) +
-      s(Hour, bs = "cc", k = k) +
-      ti(Hour, doy, bs = c("cc", "cc"), k = c(k, k)) +
-      s(population, bs = "re") +
-      s(ID, bs = "re")
-  )
-  
   labels <- c(
     M0 = "Random effects only",
     M1 = "Day of year",
@@ -77,32 +91,46 @@ fit_temporal_selection <- function(dat, k = 6) {
     M4 = "Day of year + hour of day + interaction"
   )
   
-  # Fit all candidates on the same observations with initial k = 6.
   # Cyclic smooths join at midnight and at the turn of the year.
-  
   knots_list <- list(
     doy = c(0.5, 365.5),
     Hour = c(0, 24)
   )
   
-  models <- lapply(formulas, function(f) {
-    
-    mgcv::bam(
-      formula = f,
-      data = dat,
-      weights = dat$w,
-      family = gaussian(),
-      knots = knots_list,
-      method = "ML"
-    )
-    
-  })
+  # Use the same initial basis dimensions for all candidate models.
+  k_doy <- k
+  k_hour <- k
+  k_interact <- c(k, k)
   
-  # Rank the models by AIC (smallest value is preferred).
+  # Fit all candidate models using maximum likelihood.
+  models <- setNames(
+    lapply(names(labels), function(id) {
+      
+      f <- make_temporal_formula(
+        model_id = id,
+        k_doy = k_doy,
+        k_hour = k_hour,
+        k_interact = k_interact
+      )
+      
+      environment(f) <- environment()
+      
+      mgcv::bam(
+        formula = f,
+        data = dat,
+        weights = dat$w,
+        family = gaussian(),
+        knots = knots_list,
+        method = "ML"
+      )
+    }),
+    names(labels)
+  )
   
+  # Rank candidate models by AIC.
   selection <- rank_gam_candidates(models, labels)
   
-  # Keep the winner and the comparison tables for downstream targets.
+  # Return the selected model and model comparison results.
   best_model_name <- selection$model[1]
   
   return(list(
@@ -113,66 +141,7 @@ fit_temporal_selection <- function(dat, k = 6) {
   ))
 }
 
-# 2. Selected-model formula ----------------------------------------------------
-# Build the winning formula with its response-specific final basis dimensions.
-
-make_temporal_formula <- function(model_id, k_doy, k_hour,
-                                  k_interact) {
-  
-  formulas <- list(
-    M0 = y ~
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    M1 = y ~
-      s(doy, bs = "cc", k = k_doy) +
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    M2 = y ~
-      s(Hour, bs = "cc", k = k_hour) +
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    M3 = y ~
-      s(doy, bs = "cc", k = k_doy) +
-      s(Hour, bs = "cc", k = k_hour) +
-      s(population, bs = "re") +
-      s(ID, bs = "re"),
-    
-    M4 = y ~
-      s(doy, bs = "cc", k = k_doy) +
-      s(Hour, bs = "cc", k = k_hour) +
-      ti(Hour, doy, bs = c("cc", "cc"), k = k_interact) +
-      s(population, bs = "re") +
-      s(ID, bs = "re")
-  )
-  
-  if (!model_id %in% names(formulas)) {
-    stop("Unknown temporal model: ", model_id)
-  }
-  
-  formulas[[model_id]]
-}
-
-# 3. AR(1) sequence preparation ------------------------------------------------
-# Start a new sequence for each animal and after gaps longer than three hours.
-
-prepare_temporal_ar <- function(dat) {
-  
-  dat |>
-    dplyr::arrange(ID, datetime) |>
-    dplyr::group_by(ID) |>
-    dplyr::mutate(
-      dt_hours = as.numeric(
-        difftime(datetime, dplyr::lag(datetime), units = "hours")
-      ),
-      AR_start = is.na(dt_hours) | dt_hours > 3 | dt_hours <= 0
-    ) |>
-    dplyr::ungroup()
-}
-
-# 4. Final model fitting -------------------------------------------------------
+# 3. Final model fitting -------------------------------------------------------
 # The pipeline also fits a matching model with rho = 0 for diagnostics.
 
 fit_temporal_final <- function(dat, model_id,
@@ -214,7 +183,7 @@ fit_temporal_final <- function(dat, model_id,
   dat$population <- factor(dat$population)
   dat$ID <- factor(dat$ID)
   
-  dat <- prepare_temporal_ar(dat)
+  dat <- prepare_hourly_ar(dat)
   
   # Reuse the selected structure, now with its final basis dimensions.
   formula_final <- make_temporal_formula(

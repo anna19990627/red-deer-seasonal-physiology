@@ -7,7 +7,6 @@
 # 1. Calculate diagnostics -------------------------------------------------
 
 # Compare a final AR(1) GAMM with a matching model fitted without AR(1).
-
 validate_model <- function(model, model_noAR, dat,
                            response, prepare_ar) {
   
@@ -16,11 +15,12 @@ validate_model <- function(model, model_noAR, dat,
   assert_model_rows(model, dat)
   assert_model_rows(model_noAR, dat)
   
-  # Overall fit and the range of predictions
+  # Extract fitted values and response-scale residuals.
   s <- summary(model)
   fitted_values <- as.numeric(fitted(model))
   residual_values <- as.numeric(residuals(model, type = "response"))
   
+  # Summarise model fit and check the range of fitted values.
   fit_stats <- tibble::tibble(
     response = response,
     n = nobs(model),
@@ -36,8 +36,10 @@ validate_model <- function(model, model_noAR, dat,
     }
   )
   
-  # Check smooth flexibility (k) and overlap between smooth terms (concurvity).
+  # Check whether the smooths have sufficient flexibility.
   basis_check <- mgcv::k.check(model)
+  
+  # check concurvity.
   concurvity_check <- mgcv::concurvity(model, full = TRUE)
   
   # Compare lag-1 residual correlation before and after the AR(1) adjustment.
@@ -46,6 +48,7 @@ validate_model <- function(model, model_noAR, dat,
     stop("AR(1)-adjusted residuals unavailable.")
   }
   
+  # Extract residuals from models with and without AR(1).
   residual_data <- dat |>
     dplyr::mutate(
       before = as.numeric(
@@ -69,6 +72,7 @@ validate_model <- function(model, model_noAR, dat,
       cor(residual_data$after, residual_data$after_lag,
           use = "complete.obs")
     ),
+
     n_pairs = c(
       sum(complete.cases(
         residual_data$before, residual_data$before_lag
@@ -79,7 +83,8 @@ validate_model <- function(model, model_noAR, dat,
     )
   )
   
-  # Residual SD in ten bins of fitted values checks nonconstant variance.
+  # Divide fitted values into ten equally sized groups and calculate
+  # the residual standard deviation within each group.
   residual_spread <- tibble::tibble(
     fitted = fitted_values,
     residual = residual_values
@@ -103,14 +108,14 @@ validate_model <- function(model, model_noAR, dat,
 
 # 2. Analysis-specific validation -----------------------------------------
 
-# Temporal observations are hourly; seasonal observations are daily.
+# Validate models using the corresponding hourly or daily AR(1) sequences.
 
 validate_temporal_model <- function(model, model_noAR, dat,
                                     response) {
   
   validate_model(
     model, model_noAR, dat, response,
-    prepare_ar = prepare_temporal_ar
+    prepare_ar = prepare_hourly_ar
   )
 }
 
@@ -126,17 +131,15 @@ validate_seasonal_model <- function(model, model_noAR, dat,
 # 3. Save diagnostic files -------------------------------------------------
 
 # Writes model summaries, mgcv checks, a Q-Q plot, and five CSV tables.
-
-# The returned file paths are tracked by targets.
-
 save_model_diagnostics <- function(
     model, validation, response, analysis = c("temporal", "seasonal", "hfi")
 ) {
-  # Keep output files grouped by analysis branch and response.
+  # Create an output folder for each analysis and response.
   analysis <- match.arg(analysis)
   out <- file.path("outputs", "diagnostics", analysis, response)
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
   
+  # File names.
   files <- file.path(out, c(
     "model_summary.txt", "gam_check.txt", "gam_check.pdf",
     "fit_statistics.csv", "basis_check.csv", "concurvity.csv",
@@ -147,7 +150,7 @@ save_model_diagnostics <- function(
     "concurvity", "acf", "spread", "qq"
   )
   
-  # Save the model summary and the standard mgcv diagnostic output.
+  # Save the model summary and the standard GAM diagnostic output.
   writeLines(capture.output(summary(model)), files[["summary"]])
   
   grDevices::pdf(files[["check_plot"]], width = 9, height = 7)
@@ -175,7 +178,7 @@ save_model_diagnostics <- function(
       if (length(r) < 2L) {
         stop("No usable AR(1)-adjusted residuals for the Q-Q plot.")
       }
-      
+      # Limit the Q-Q plot to 10,000 residuals for readability.
       r <- sample(r, min(10000L, length(r)))
       
       stats::qqnorm(
@@ -202,7 +205,7 @@ save_model_diagnostics <- function(
     
   }, finally = grDevices::dev.off())
   
-  # Export the numerical validation tables as CSV.
+  # Save diagnostic results as CSV tables.
   readr::write_csv(validation$fit, files[["fit"]])
   readr::write_csv(validation$acf, files[["acf"]])
   readr::write_csv(validation$residual_spread, files[["spread"]])
@@ -215,13 +218,14 @@ save_model_diagnostics <- function(
     tibble::rownames_to_column(as.data.frame(t(validation$concurvity)), "term"),
     files[["concurvity"]]
   )
+  
+  # Return the file paths so targets can track the outputs.
   unname(files)
 }
 
 # 4. Convenience wrappers for targets -------------------------------------
 
-# Choose the correct output subfolder without repeating the analysis name.
-
+# Save diagnostics in the corresponding analysis folder.
 save_temporal_diagnostics <- function(model, validation, response) {
   save_model_diagnostics(model, validation, response, analysis = "temporal")
 }

@@ -7,8 +7,8 @@
 
 # 1. Model predictions and uncertainty -----------------------------------------
 
-# Retrieve the coefficient covariance matrix, optionally including
-# smoothing-parameter uncertainty when supported by the fitted model.
+# Extract the covariance matrix of the model coefficients.
+# Include smoothing-parameter uncertainty when available.
 
 model_covariance <- function(model, unconditional = TRUE) {
   if (!unconditional) return(stats::vcov(model))
@@ -20,22 +20,25 @@ model_covariance <- function(model, unconditional = TRUE) {
 }
 
 
-# Calculate fitted values and approximate point wise 95% confidence intervals.
-# X is the prediction matrix, with one row per prediction and one column
-# per model coefficient.
+# Calculate predictions and approximate pointwise 95% confidence intervals.
 
 linear_estimates <- function(X, model, unconditional = TRUE) {
+  
+  # Extract model coefficients and their covariance matrix.
   beta <- stats::coef(model)
   V <- model_covariance(model, unconditional)
   
+  # Check that the prediction matrix matches the model coefficients.
   if (!is.matrix(X) || ncol(X) != length(beta) ||
       !identical(colnames(X), names(beta)) || any(!is.finite(X))) {
-    stop("Prediction matrix does not align with finite model coefficients.")
+    stop("Prediction matrix is invalid or does not match the model coefficients.")
   }
   
+  # Calculate predicted values and their standard errors.
   fit <- as.numeric(X %*% beta)
   se <- sqrt(pmax(0, rowSums((X %*% V) * X)))
   
+  # Return predictions with 95% confidence intervals.
   tibble::tibble(
     fit = fit,
     se = se,
@@ -47,11 +50,11 @@ linear_estimates <- function(X, model, unconditional = TRUE) {
 
 # 2. Candidate model comparisons ------------------------------------------------
 
-# Rank candidate GAMMs using AIC, with the lowest-AIC model listed first.
-# Akaike weights summaries relative support within the candidate set.
+# Compare candidate models using AIC and rank them from lowest to highest.
 
 rank_gam_candidates <- function(models, labels) {
   
+  # Extract model names, descriptions, sample sizes, degrees of freedom and AIC.
   selection <- tibble::tibble(
     model = names(models),
     structure = unname(labels[names(models)]),
@@ -63,11 +66,13 @@ rank_gam_candidates <- function(models, labels) {
     AIC = purrr::map_dbl(models, stats::AIC)
   )
   
+  # Check that AIC values are finite and sample sizes are identical.
   if (any(!is.finite(selection$AIC)) ||
       length(unique(selection$n)) != 1L) {
     stop("Candidate AIC values must be finite and use the same observations.")
   }
   
+  # Calculate differences from the lowest AIC and relative model support.
   selection |>
     dplyr::mutate(
       delta_AIC = AIC - min(AIC),
@@ -78,44 +83,9 @@ rank_gam_candidates <- function(models, labels) {
 }
 
 
-# Compare two specified candidate models using an approximate deviance test.
-# The results describe the additional model terms, not causal effects.
-
-compare_gam_candidates <- function(models, smaller, larger, label) {
-  
-  a <- stats::anova(
-    models[[smaller]],
-    models[[larger]],
-    test = "Chisq"
-  )
-  
-  df_added <- as.numeric(a$Df[2])
-  deviance_reduction <- as.numeric(a$Deviance[2])
-  p_value <- as.numeric(a[["Pr(>Chi)"]][2])
-  
-  # Do not interpret approximate tests when the additional
-  # degrees of freedom or deviance reduction are non-positive.
-  if (!is.finite(df_added) ||
-      !is.finite(deviance_reduction) ||
-      df_added <= 0 ||
-      deviance_reduction <= 0) {
-    p_value <- NA_real_
-  }
-  
-  tibble::tibble(
-    comparison = label,
-    df_added = df_added,
-    deviance_reduction = deviance_reduction,
-    p_value = p_value
-  )
-}
-
-
 # 3. Model-data consistency checks ---------------------------------------------
 
-# Extract the identifiers and time variables needed to recognise each record.
-# Factor values are converted to characters for consistent comparisons.
-
+# Extract the columns that identify each observation.
 analysis_row_keys <- function(dat) {
   columns <- intersect(
     c("population", "ID", "datetime", "date", "doy", "Hour",
@@ -123,6 +93,8 @@ analysis_row_keys <- function(dat) {
     names(dat)
   )
   
+  # Convert factors to characters so differences in factor levels
+  # do not affect the comparison.
   keys <- as.data.frame(dat[columns])
   keys[] <- lapply(
     keys,
@@ -133,30 +105,29 @@ analysis_row_keys <- function(dat) {
   keys
 }
 
-
-# Stores the identities and order of the observations used to fit a model.
-# These are checked later when calculating model diagnostics.
-
+# Store the identifying information and row order of the fitted data
+# within the model object for later checks.
 stamp_model_rows <- function(model, dat) {
   attr(model, "analysis_row_keys") <- analysis_row_keys(dat)
   model
 }
 
-
-# Ensures that diagnostics use the same records, in the same order,
-# as the fitted model. This is particularly important for AR(1) models.
-
+# Check that the diagnostic data match the data used to fit the model.
 assert_model_rows <- function(model, dat) {
+  
+  # Compare the number of observations.
   if (stats::nobs(model) != nrow(dat)) {
     stop("Model and diagnostic data have different row counts.")
   }
   
+  # Compare observation identities and row order.
   keys <- attr(model, "analysis_row_keys")
   
   if (!is.null(keys) && !identical(keys, analysis_row_keys(dat))) {
     stop("Diagnostic records do not match the fitted row identities/order.")
   }
   
+  # Compare the observed response values.
   if (!is.null(model$model$y) &&
       !isTRUE(all.equal(
         as.numeric(model$model$y),

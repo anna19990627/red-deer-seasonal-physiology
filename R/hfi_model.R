@@ -73,7 +73,7 @@ prepare_hfi_model_data <- function(dat, response, season) {
   
   # Sort the observations and mark the AR(1) sequence starts.
   
-  prepare_hfi_ar(dat)
+  prepare_hourly_ar(dat)
 }
 
 # 2. Candidate model selection ------------------------------------------------
@@ -210,23 +210,7 @@ make_hfi_formula <- function(model_id, k_hour, k_hfi, k_season,
   formulas[[model_id]]
 }
 
-# 4. AR(1) sequence preparation ------------------------------------------------
-# Match the temporal analysis: start a sequence for each ID, after gaps longer
-# than three hours, or after duplicated/out-of-order timestamps.
 
-prepare_hfi_ar <- function(dat) {
-  
-  dat |>
-    dplyr::arrange(ID, datetime) |>
-    dplyr::group_by(ID) |>
-    dplyr::mutate(
-      dt_hours = as.numeric(
-        difftime(datetime, dplyr::lag(datetime), units = "hours")
-      ),
-      AR_start = is.na(dt_hours) | dt_hours > 3 | dt_hours <= 0
-    ) |>
-    dplyr::ungroup()
-}
 
 # 5. Final model fitting -------------------------------------------------------
 # Pass the final k values and rho explicitly from pipeline/04_hfi.R.
@@ -323,10 +307,10 @@ fit_hfi_final <- function(
 validate_hfi_model <- function(model, model_noAR, dat, response) {
   
   validation <- validate_model(
-    model, model_noAR, dat, response, prepare_hfi_ar
+    model, model_noAR, dat, response, prepare_hourly_ar
   )
   
-  sorted <- prepare_hfi_ar(dat)
+  sorted <- prepare_hourly_ar(dat)
   residual <- as.numeric(stats::residuals(model, type = "response"))
   
   if (length(residual) != nrow(sorted)) {

@@ -6,11 +6,73 @@
 # M2 response/feeding typo fixed; cyclic knot boundaries match selection.
 # Functions only: sourcing this file does not run analyses.
 
-# 1. Candidate models M0-M7: ML, no AR(1) --------------------------
+# 1. Model formulas ----------------------------------------------------
+
+make_seasonal_formula <- function(model_id, k_doy, k_feeding, k_sex, k_pop) {
+  
+  formulas <- list(
+    # Baseline annual trajectory
+    M0 = y ~
+      s(doy, bs = "cc", k = k_doy) +
+      s(ID, bs = "re"),
+    # Mean difference between feeding regimes
+    M1 = y ~
+      winter_feeding +
+      s(doy, bs = "cc", k = k_doy) +
+      s(ID, bs = "re"),
+    # Feeding-specific annual trajectories
+    M2 = y ~
+      winter_feeding +
+      s(doy, bs = "cc", k = k_doy) +
+      s(doy, by = feeding_by, bs = "cc", k = k_feeding) +
+      s(ID, bs = "re"),
+    # Mean difference between sexes
+    M3 = y ~
+      sex +
+      s(doy, bs = "cc", k = k_doy) +
+      s(ID, bs = "re"),
+    # Sex-specific annual trajectories
+    M4 = y ~
+      sex +
+      s(doy, bs = "cc", k = k_doy) +
+      s(doy, by = sex_by, bs = "cc", k = k_sex) +
+      s(ID, bs = "re"),
+    # Feeding- and sex-specific annual trajectories
+    M5 = y ~
+      winter_feeding + sex +
+      s(doy, bs = "cc", k = k_doy) +
+      s(doy, by = feeding_by, bs = "cc", k = k_feeding) +
+      s(doy, by = sex_by, bs = "cc", k = k_sex) +
+      s(ID, bs = "re"),
+    # Feeding- and population-specific annual trajectories
+    M6 = y ~
+      winter_feeding + population +
+      s(doy, bs = "cc", k = k_doy) +
+      s(doy, by = feeding_by, bs = "cc", k = k_feeding) +
+      s(doy, by = population_by, bs = "cc", k = k_pop) +
+      s(ID, bs = "re"),
+    # Feeding-, sex- and population-specific annual trajectories
+    M7 = y ~
+      winter_feeding + sex + population +
+      s(doy, bs = "cc", k = k_doy) +
+      s(doy, by = feeding_by, bs = "cc", k = k_feeding) +
+      s(doy, by = sex_by, bs = "cc", k = k_sex) +
+      s(doy, by = population_by, bs = "cc", k = k_pop) +
+      s(ID, bs = "re")
+  )
+  
+  if (!model_id %in% names(formulas)) {
+    stop("Unknown seasonal model: ", model_id)
+  }
+  
+  formulas[[model_id]]
+}
+
+# 2. Candidate model selection --------------------------
 
 fit_seasonal_selection <- function(dat, k = 6,family = stats::gaussian) {
   
-  # 1. Check the input data ------------------------------------
+  # Check the input data 
   
   required <- c("y", "doy", "population", "ID", "w", "sex", "winter_feeding",
                 "sex_by", "feeding_by", "population_by")
@@ -32,68 +94,6 @@ fit_seasonal_selection <- function(dat, k = 6,family = stats::gaussian) {
   dat$population <- factor(dat$population)
   dat$ID <- factor(dat$ID)
   
-  
-  # 2. Define the eight candidate models -----------------------
-  
-  formulas <- list(
-    
-    # M0: Baseline seasonal and diel patterns
-    M0 = y ~
-      s(doy, bs = "cc", k = k) +
-      s(ID, bs = "re"),
-    
-    # M1: Baseline + mean feeding difference
-    M1 = y ~
-      winter_feeding +
-      s(doy, bs = "cc", k = k) +
-      s(ID, bs = "re"),
-    
-    # M2: Feeding-specific annual deviation
-    M2 = y ~
-      winter_feeding +
-      s(doy, bs = "cc", k = k) +
-      s(doy, by = feeding_by, bs = "cc", k = k) +
-      s(ID, bs = "re"),
-    
-    # M3: Baseline + mean sex difference
-    M3 = y ~
-      sex +
-      s(doy, bs = "cc", k = k) +
-      s(ID, bs = "re"),
-    
-    # M4: sex-specific annual deviation
-    M4 = y ~
-      sex +
-      s(doy, bs = "cc", k = k) +
-      s(doy, by = sex_by, bs = "cc", k = k) +
-      s(ID, bs = "re"),
-    
-    # M5: M2 + sex-specific annual deviation
-    M5 = y ~
-      winter_feeding + sex +
-      s(doy, bs = "cc", k = k) +
-      s(doy, by = feeding_by, bs = "cc", k = k) +
-      s(doy, by = sex_by, bs = "cc", k = k) +
-      s(ID, bs = "re"),
-    
-    # M6: M2 + population-specific annual deviation
-    M6 = y ~
-      winter_feeding + population +
-      s(doy, bs = "cc", k = k) +
-      s(doy, by = feeding_by, bs = "cc", k = k) +
-      s(doy, by = population_by, bs = "cc", k = k) +
-      s(ID, bs = "re"),
-    
-    # M7: Full model - feeding, sex and population
-    M7 = y ~
-      winter_feeding + sex + population +
-      s(doy, bs = "cc", k = k) +
-      s(doy, by = feeding_by, bs = "cc", k = k) +
-      s(doy, by = sex_by, bs = "cc", k = k) +
-      s(doy, by = population_by, bs = "cc", k = k) +
-      s(ID, bs = "re")
-  )
-  
   labels <- c(
     M0 = "Baseline seasonal model",
     M1 = "Feeding main effect",
@@ -105,24 +105,41 @@ fit_seasonal_selection <- function(dat, k = 6,family = stats::gaussian) {
     M7 = "Full model: feeding, sex and population annual trajectories"
   )
   
-  
-  # 3. Fit all models ------------------------------------------
-  
+  # Cyclic smooths join at midnight and at the turn of the year. 
   knots_list <- list(
     doy = c(0.5, 365.5))
   
-  models <- lapply(formulas, function(f) {
-    
-    mgcv::bam(
-      formula = f,
-      data = dat,
-      weights = dat$w,
-      family = family(),
-      knots = knots_list,
-      method = "ML"
-    )
-    
-  })
+  # Use the same initial basis dimensions for all candidate models.
+  k_doy <- k
+  k_feeding <- k
+  k_sex <- k
+  k_pop <- k
+  
+  # Fit all candidate models using maximum likelihood.
+  models <- setNames(
+    lapply(names(labels), function(id) {
+      
+      f <- make_seasonal_formula(
+        model_id = id,
+        k_doy = k_doy,
+        k_feeding = k_feeding,
+        k_sex = k_sex,
+        k_pop = k_pop
+      )
+      
+      environment(f) <- environment()
+      
+      mgcv::bam(
+        formula = f,
+        data = dat,
+        weights = dat$w,
+        family = family(),
+        knots = knots_list,
+        method = "ML"
+      )
+    }),
+    names(labels)
+  )
   
   
   # 4. Model selection table -----------------------------------
@@ -141,61 +158,6 @@ fit_seasonal_selection <- function(dat, k = 6,family = stats::gaussian) {
     best_model_name = best_model_name,
     best_model = models[[best_model_name]]
   ))
-}
-
-
-# 2. Explicit formula for the selected model structure -------------
-
-make_seasonal_formula <- function(model_id, k_doy, k_feeding, k_sex, k_pop) {
-  
-  formulas <- list(
-    M0 = y ~
-      s(doy, bs = "cc", k = k_doy) +
-      s(ID, bs = "re"),
-    M1 = y ~
-      winter_feeding +
-      s(doy, bs = "cc", k = k_doy) +
-      s(ID, bs = "re"),
-    M2 = y ~
-      winter_feeding +
-      s(doy, bs = "cc", k = k_doy) +
-      s(doy, by = feeding_by, bs = "cc", k = k_feeding) +
-      s(ID, bs = "re"),
-    M3 = y ~
-      sex +
-      s(doy, bs = "cc", k = k_doy) +
-      s(ID, bs = "re"),
-    M4 = y ~
-      sex +
-      s(doy, bs = "cc", k = k_doy) +
-      s(doy, by = sex_by, bs = "cc", k = k_sex) +
-      s(ID, bs = "re"),
-    M5 = y ~
-      winter_feeding + sex +
-      s(doy, bs = "cc", k = k_doy) +
-      s(doy, by = feeding_by, bs = "cc", k = k_feeding) +
-      s(doy, by = sex_by, bs = "cc", k = k_sex) +
-      s(ID, bs = "re"),
-    M6 = y ~
-      winter_feeding + population +
-      s(doy, bs = "cc", k = k_doy) +
-      s(doy, by = feeding_by, bs = "cc", k = k_feeding) +
-      s(doy, by = population_by, bs = "cc", k = k_pop) +
-      s(ID, bs = "re"),
-    M7 = y ~
-      winter_feeding + sex + population +
-      s(doy, bs = "cc", k = k_doy) +
-      s(doy, by = feeding_by, bs = "cc", k = k_feeding) +
-      s(doy, by = sex_by, bs = "cc", k = k_sex) +
-      s(doy, by = population_by, bs = "cc", k = k_pop) +
-      s(ID, bs = "re")
-  )
-  
-  if (!model_id %in% names(formulas)) {
-    stop("Unknown seasonal model: ", model_id)
-  }
-  
-  formulas[[model_id]]
 }
 
 
@@ -226,7 +188,7 @@ fit_seasonal_final <- function(
     family = stats::gaussian
 ) {
   
-  # 4.1 Check input data ----------------------------------------
+  # Check input data 
   
   required <- c(
     "y", "doy", "date", "population", "ID",
@@ -270,14 +232,14 @@ fit_seasonal_final <- function(
     stop("Invalid AR(1) correlation parameter.")
   }
   
-  # 4.2 Prepare data --------------------------------------------
+  # Prepare data 
   
   dat$population <- factor(dat$population)
   dat$ID <- factor(dat$ID)
   
   dat <- prepare_seasonal_ar(dat)
   
-  # 4.3 Construct formula ---------------------------------------
+  # Construct formula 
   
   formula_final <- make_seasonal_formula(
     model_id = model_id,
@@ -289,7 +251,7 @@ fit_seasonal_final <- function(
   
   environment(formula_final) <- environment()
   
-  # 4.4 Fit model -----------------------------------------------
+  # Fit model 
   
   m_final <- mgcv::bam(
     formula = formula_final,
