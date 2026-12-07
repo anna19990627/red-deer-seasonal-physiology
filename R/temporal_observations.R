@@ -105,3 +105,107 @@ summarise_temporal_mean_diel <- function(dat) {
     ) |>
     dplyr::arrange(Hour)
 }
+
+# 3. Descriptive observed diel amplitude ---------------------------------------
+# Pool observed hourly medians across animals and years for supplementary plots.
+
+summarise_observed_diel <- function(
+    dat,
+    min_hours = 18L,
+    method = c("smoothed", "raw"),
+    k_hour = 6L
+) {
+  
+  # Validate the requested smoothing method and required input columns.
+  
+  method <- match.arg(method)
+  
+  required <- c("doy", "Hour", "y")
+  missing <- setdiff(required, names(dat))
+  
+  if (length(missing) > 0L) {
+    stop("Missing observed-data columns: ",
+         paste(missing, collapse = ", "))
+  }
+  
+  if (length(min_hours) != 1L ||
+      !is.finite(min_hours) ||
+      min_hours < 2L || min_hours > 24L ||
+      min_hours != floor(min_hours)) {
+    stop("min_hours must be an integer from 2 to 24.")
+  }
+  
+  if (length(k_hour) != 1L ||
+      !is.finite(k_hour) ||
+      k_hour < 4L ||
+      k_hour > min_hours ||
+      k_hour != floor(k_hour)) {
+    stop("k_hour must be an integer between 4 and min_hours.")
+  }
+  
+  # Pool observations by day of year and clock hour across animals and years.
+  
+  hourly <- dat |>
+    dplyr::filter(
+      is.finite(y),
+      doy %in% 1:365,
+      is.finite(Hour),
+      Hour >= 0,
+      Hour < 24
+    ) |>
+    dplyr::mutate(
+      hour_bin = as.integer(floor(Hour)),
+      hour = hour_bin + 0.5
+    ) |>
+    dplyr::group_by(doy, hour_bin, hour) |>
+    dplyr::summarise(
+      hourly_median = stats::median(y),
+      n_records = dplyr::n(),
+      .groups = "drop"
+    )
+  
+  # Require at least min_hours observed hours per day of year.
+  
+  days <- split(hourly, hourly$doy)
+  
+  # The optional smoother is evaluated every 15 minutes.
+  hours <- seq(0, 23.75, by = 0.25)
+  
+  purrr::map_dfr(days, function(day) {
+    
+    if (nrow(day) < min_hours) {
+      return(NULL)
+    }
+    
+    if (method == "raw") {
+      
+      amplitude <- diff(range(day$hourly_median))
+      
+    } else {
+      
+      # A small cyclic GAM smooths the 24-hour descriptive profile.
+      smooth <- mgcv::gam(
+        hourly_median ~ s(hour, bs = "cc", k = k_hour),
+        data = as.data.frame(day),
+        knots = list(hour = c(0, 24)),
+        method = "REML"
+      )
+      
+      smoothed <- as.numeric(stats::predict(
+        smooth,
+        newdata = data.frame(hour = hours)
+      ))
+      
+      amplitude <- diff(range(smoothed))
+    }
+    
+    # Keep the amplitude and its observation count for this calendar day.
+    tibble::tibble(
+      doy = day$doy[1L],
+      observed_amplitude = amplitude,
+      n_hours = nrow(day),
+      n_records = sum(day$n_records)
+    )
+  }) |>
+    dplyr::arrange(doy)
+}

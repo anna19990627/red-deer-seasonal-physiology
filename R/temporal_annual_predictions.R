@@ -10,8 +10,8 @@
 
 predict_temporal_annual <- function(model, dat, return_X = FALSE) {
   
-  # Predict every clock hour on all 365 days. Factor levels are placeholders;
-  # their population and animal effects will be excluded below.
+  # Create a prediction grid for every hour of the year.
+  # Population and ID are placeholders required for prediction.
   grid <- tidyr::expand_grid(
     doy = 1:365,
     Hour = 0:23
@@ -27,49 +27,34 @@ predict_temporal_annual <- function(model, dat, return_X = FALSE) {
       )
     )
   
-  # The linear predictor matrix X links each prediction to model coefficients.
+  # Create the prediction matrix linking model coefficients to predictions.
   X <- predict(
     model,
     newdata = grid,
     type = "lpmatrix"
   )
   
-  # Remove population and individual random-intercept contributions.
+  # Exclude population and individual random effects.
   re_cols <- grepl(
     "^s\\((population|ID)\\)",
     colnames(X)
   )
   X[, re_cols] <- 0
   
-  # Average the 24 hours equally for each day. With the identity link,
-  # averaging X gives the same result as averaging the hourly predictions.
+  # Average all 24 hours equally to obtain one prediction per day.
   X_daily <- rowsum(
     X,
     group = grid$doy,
     reorder = TRUE
   ) / 24
   
-  # Calculate fitted values and their pointwise standard errors,
-  # including smoothing-parameter uncertainty where available.
-  beta <- coef(model)
-  Vb <- model_covariance(model, unconditional = TRUE)
-  
-  fit <- as.numeric(X_daily %*% beta)
-  
-  se <- sqrt(pmax(
-    0,
-    rowSums((X_daily %*% Vb) * X_daily)
-  ))
-  
-  predictions <- tibble::tibble(
-    doy = 1:365,
-    fit = fit,
-    se = se,
-    lower = fit - 1.96 * se,
-    upper = fit + 1.96 * se
+  # Calculate daily predictions and pointwise 95% confidence intervals.
+  predictions <- dplyr::bind_cols(
+    tibble::tibble(doy = 1:365),
+    linear_estimates(X_daily, model)
   )
   
-  # Simulations need X_daily; plotting usually needs only the summary table.
+  # Return the prediction matrix when needed for coefficient simulations.
   if (return_X) {
     return(list(predictions = predictions, X = X_daily))
   }
@@ -78,10 +63,12 @@ predict_temporal_annual <- function(model, dat, return_X = FALSE) {
 }
 
 # 2. Helpers for annual metrics ------------------------------------------------
-# Find threshold crossings between days and approximate daily slopes.
 
+# Estimate the first threshold crossing by linear interpolation
+# between consecutive daily predictions.
 temporal_crossing <- function(x, y, threshold, direction) {
   
+  # Find the first prediction that reaches or passes the threshold.
   i <- if (direction == "up") {
     which(y >= threshold)[1]
   } else {
@@ -91,6 +78,7 @@ temporal_crossing <- function(x, y, threshold, direction) {
   if (is.na(i)) return(NA_real_)
   if (i == 1) return(x[1])
   
+  # Extract the predictions immediately before and after the crossing.
   x0 <- x[i - 1]
   x1 <- x[i]
   y0 <- y[i - 1]
@@ -98,9 +86,12 @@ temporal_crossing <- function(x, y, threshold, direction) {
   
   if (abs(y1 - y0) < .Machine$double.eps) return(x1)
   
+  # Interpolate the day on which the threshold is reached.
   x0 + (threshold - y0) * (x1 - x0) / (y1 - y0)
 }
 
+# Estimate how quickly the fitted trajectory changes on each day.
+# Use one-sided differences at the beginning and end of the year.
 temporal_slope <- function(y) {
   n <- length(y)
   
@@ -118,7 +109,7 @@ extract_temporal_metrics <- function(pred, response = c("HR", "TB")) {
   
   response <- match.arg(response)
   
-  # Expect one valid fitted value for each day in the common 365-day year.
+  # Ensure that one valid prediction is available for each day of the year.
   pred <- pred[order(pred$doy), ]
   doy <- pred$doy
   fit <- pred$fit
@@ -129,7 +120,7 @@ extract_temporal_metrics <- function(pred, response = c("HR", "TB")) {
     stop("Expected 365 valid annual predictions.")
   }
   
-  # A flat annual curve has no meaningful extrema dates or transition periods.
+  # Return missing timing and transition metrics if the annual curve is flat.
   unavailable <- function(reason, constant = FALSE) {
     fields <- c(
       "minimum_day", "minimum_value", "maximum_day", "maximum_value",
@@ -162,8 +153,7 @@ extract_temporal_metrics <- function(pred, response = c("HR", "TB")) {
   }
   
   
-  # Start at the annual minimum and follow one complete annual cycle.
-  # Day numbers can exceed 365 to preserve chronological order.
+  # Reorder the annual cycle so that it starts and ends at the annual minimum.
   min_i <- which.min(fit)
   
   cycle_doy <- seq.int(min_i, min_i + n)
@@ -218,8 +208,7 @@ extract_temporal_metrics <- function(pred, response = c("HR", "TB")) {
   # Heart rate: post-peak decline and winter downregulation.
   if (response == "HR") {
     
-    # Retain the original autumn shoulder definition:
-    # the flattest day between 1 September and 20 October.
+    # Autumn shoulder: the flattest day between 1 September and 20 October.
     slope <- temporal_slope(fit)
     
     autumn_start <- as.integer(
@@ -297,25 +286,25 @@ extract_temporal_metrics <- function(pred, response = c("HR", "TB")) {
 
 
 # 4. Uncertainty in annual metrics ---------------------------------------------
-# Simulate model coefficients and recalculate each metric; no model refitting.
+
+# Calculates 95% confidence intervals for the annual metrics.
+# Simulate model coefficients and recalculate each metric.
+# Generates 2,000 plausible curves based on the uncertainty of the model coefficients
 
 simulate_temporal_metrics <- function(
     model, dat, point_metrics, response,
     n_draws = 2000L, seed = 12345L
 ) {
   
-  # Get the same averaged model matrix used for the reported annual curve.
+  # Get the prediction matrix used for the annual trajectory.
   pred <- predict_temporal_annual(
     model, dat, return_X = TRUE
   )
   X <- pred$X
   
-  # Include smoothing-parameter uncertainty when the model supports it.
+  # Extract model coefficients and their covariance matrix.
   beta <- coef(model)
-  V <- tryCatch(
-    vcov(model, unconditional = TRUE),
-    error = function(e) vcov(model)
-  )
+  V <- model_covariance(model)
   
   # Draw plausible coefficient sets from their estimated covariance.
   set.seed(seed)
@@ -325,10 +314,10 @@ simulate_temporal_metrics <- function(
     Sigma = V
   )
   
-  # Predict all 365 days for every simulated coefficient set.
+  # Generate an annual trajectory for each simulated coefficient set.
   simulated_curves <- X %*% t(beta_draws)
   
-  # Keep scalar metrics; the full curve itself is not a table column.
+  # Select the numerical metrics for which confidence intervals are required.
   fields <- names(point_metrics)[
     vapply(
       point_metrics,
@@ -337,7 +326,7 @@ simulate_temporal_metrics <- function(
     )
   ]
   
-  # Recalculate every metric for each simulated curve.
+  # Recalculate the annual metrics for each simulated trajectory.
   simulated_metrics <- vapply(
     seq_len(n_draws),
     function(i) {
@@ -367,8 +356,8 @@ simulate_temporal_metrics <- function(
   )
   
   
-  # Calendar dates require circular intervals.
-  # Values, amplitudes and durations use ordinary quantiles.
+  # Treat dates as circular variables to account for the year boundary.
+  # Use ordinary quantiles for values, amplitudes and durations.
   date_fields <- c(
     "minimum_day", "maximum_day", "turning_day",
     "spring_20", "spring_80",
@@ -415,7 +404,7 @@ simulate_temporal_metrics <- function(
     },
     numeric(2)
   )
-  
+  # Collect metric estimates, 95% confidence intervals and simulation counts.
   intervals <- tibble::tibble(
     field = fields,
     estimate = estimates,
@@ -431,54 +420,4 @@ simulate_temporal_metrics <- function(
   }
   
   intervals
-}
-
-# 5. Annual-average diel predictions --------------------------------
-
-predict_temporal_mean_diel <- function(model, dat) {
-  
-  hours <- seq(0, 24, by = 0.25)
-  
-  # Predict each clock time across all 365 days.
-  grid <- tidyr::expand_grid(
-    Hour = hours,
-    doy = 1:365
-  ) |>
-    dplyr::mutate(
-      population = factor(
-        levels(factor(dat$population))[1],
-        levels = levels(factor(dat$population))
-      ),
-      ID = factor(
-        levels(factor(dat$ID))[1],
-        levels = levels(factor(dat$ID))
-      )
-    )
-  
-  X <- stats::predict(
-    model,
-    newdata = grid,
-    type = "lpmatrix",
-    discrete = FALSE
-  )
-  
-  # Exclude population and individual random intercepts.
-  re_cols <- grepl(
-    "^s\\((population|ID)\\)",
-    colnames(X)
-  )
-  
-  X[, re_cols] <- 0
-  
-  # Average predictions equally across the annual cycle.
-  X_hourly <- rowsum(
-    X,
-    group = match(grid$Hour, hours),
-    reorder = TRUE
-  ) / 365
-  
-  dplyr::bind_cols(
-    tibble::tibble(Hour = hours),
-    linear_estimates(X_hourly, model)
-  )
 }

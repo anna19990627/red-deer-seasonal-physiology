@@ -5,7 +5,62 @@
 # Estimate daily max-minus-min amplitudes and model-based uncertainty.
 # Observed amplitudes are descriptive summaries, not model-adjusted predictions.
 
-# 1. Model-predicted diel amplitude --------------------------------------------
+# 1. Annual-average diel trajectory --------------------------------
+
+# The same principle as predict_temporal_annual(), but averages across days 
+# instead of hours.
+predict_temporal_mean_diel <- function(model, dat) {
+  
+  # Define clock times at 15-minute intervals.
+  hours <- seq(0, 24, by = 0.25)
+  
+  # Create a prediction grid for each clock time on every day of the year.
+  grid <- tidyr::expand_grid(
+    Hour = hours,
+    doy = 1:365
+  ) |>
+    dplyr::mutate(
+      population = factor(
+        levels(factor(dat$population))[1],
+        levels = levels(factor(dat$population))
+      ),
+      ID = factor(
+        levels(factor(dat$ID))[1],
+        levels = levels(factor(dat$ID))
+      )
+    )
+  
+  # prediction matrix
+  X <- stats::predict(
+    model,
+    newdata = grid,
+    type = "lpmatrix",
+    discrete = FALSE
+  )
+  
+  # Exclude population and individual random effects
+  re_cols <- grepl(
+    "^s\\((population|ID)\\)",
+    colnames(X)
+  )
+  
+  X[, re_cols] <- 0
+  
+  # Average predictions equally across the annual cycle.
+  X_hourly <- rowsum(
+    X,
+    group = match(grid$Hour, hours),
+    reorder = TRUE
+  ) / 365
+  
+  # Return the mean diel trajectory with pointwise 95% confidence intervals.
+  dplyr::bind_cols(
+    tibble::tibble(Hour = hours),
+    linear_estimates(X_hourly, model)
+  )
+}
+
+# 2. Annual variation in diel amplitude --------------------------------------------
 # Predict at 15-minute intervals for all 365 days, then simulate uncertainty.
 
 analyse_temporal_diel <- function(
@@ -15,7 +70,7 @@ analyse_temporal_diel <- function(
     seed = 12345L
 ) {
   
-  # Check that the model data and simulation settings are usable.
+  # Check the required model variables and simulation settings.
   
   required <- c("doy", "Hour", "population", "ID")
   missing <- setdiff(required, names(dat))
@@ -30,7 +85,7 @@ analyse_temporal_diel <- function(
     stop("Expected nonempty data and an integer n_draws >= 100.")
   }
   
-  # These factor levels are placeholders; random intercepts are excluded.
+  # Define placeholder factor levels for prediction.
   population_levels <- levels(factor(dat$population))
   ID_levels <- levels(factor(dat$ID))
   
@@ -38,8 +93,7 @@ analyse_temporal_diel <- function(
     stop("Population and ID must have valid factor levels.")
   }
   
-  # Prediction grid: 365 days × 96 quarter-hour times (15-minute spacing).
-  
+  # Predict the diel trajectory at 15-minute intervals for each day of the year.
   hours <- seq(0, 23.75, by = 0.25)
   n_hours <- length(hours)
   n_days <- 365L
@@ -60,8 +114,8 @@ analyse_temporal_diel <- function(
       )
     )
   
-  # X links prediction points to coefficients; V describes their uncertainty.
-  
+  # Create the prediction matrix and extract model coefficients
+  # and their covariance matrix.
   X_full <- stats::predict(
     model,
     newdata = as.data.frame(grid),
@@ -71,17 +125,14 @@ analyse_temporal_diel <- function(
   
   beta_full <- stats::coef(model)
   
-  V_full <- tryCatch(
-    stats::vcov(model, unconditional = TRUE),
-    error = function(e) stats::vcov(model)
-  )
+  V_full <- model_covariance(model)
   
   if (ncol(X_full) != length(beta_full)) {
     stop("Model coefficients and prediction matrix do not match.")
   }
   
-  # Focus on the shared temporal pattern, not any particular animal or population.
-  
+  # Exclude population and individual random effects from predictions
+  # and coefficient simulations.
   keep <- !grepl(
     "^s\\((population|ID)\\)",
     colnames(X_full)
@@ -157,7 +208,9 @@ analyse_temporal_diel <- function(
   
   draw_index <- seq_len(n_draws)
   
-  # Work through days separately to keep memory use manageable.
+  # Recalculate diel metrics for every simulated trajectory.
+  # Process one day at a time to reduce memory use.
+  
   for (day in seq_len(n_days)) {
     
     rows <- seq.int(
@@ -204,7 +257,7 @@ analyse_temporal_diel <- function(
     stop("Non-finite simulated diel amplitudes.")
   }
   
-  # Pointwise 95% intervals for diel amplitude on each calendar day.
+  # Calculate pointwise 95% confidence intervals for daily amplitudes.
   
   daily_ci <- t(apply(
     amplitude_draws,
@@ -226,8 +279,8 @@ analyse_temporal_diel <- function(
   weakest_day <- which.min(point_amplitude)
   strongest_day <- which.max(point_amplitude)
   
-  # Re-select these days for every simulated curve; their dates can move.
-  
+  # Identify these days separately for each simulation
+  # to account for uncertainty in their timing.
   sim_weakest_day <- max.col(
     -t(amplitude_draws),
     ties.method = "first"
@@ -357,7 +410,6 @@ analyse_temporal_diel <- function(
   }
   
   # Report point estimates and their 95% simulation intervals in one table.
-  
   metrics <- dplyr::bind_rows(
     lapply(names(estimates), function(field) {
       
@@ -392,7 +444,8 @@ analyse_temporal_diel <- function(
     })
   )
   
-  # A nearly constant annual amplitude has no unique extrema dates.
+  # If diel amplitude is constant throughout the year,
+  # the weakest and strongest days cannot be identified uniquely.
   if (diff(range(point_amplitude)) <=
       100 * .Machine$double.eps * max(1, abs(fitted_surface))) {
     undefined <- metrics$metric %in% c("minimum_day", "maximum_day") |
@@ -401,7 +454,6 @@ analyse_temporal_diel <- function(
   }
   
   # Provide the annual amplitude curve, summary metrics and analysis settings.
-  
   list(
     curve = curve,
     metrics = metrics,
@@ -413,108 +465,4 @@ analyse_temporal_diel <- function(
         "population and ID random intercepts excluded"
     )
   )
-}
-
-# 2. Descriptive observed diel amplitude ---------------------------------------
-# Pool observed hourly medians across animals and years for supplementary plots.
-
-summarise_observed_diel <- function(
-    dat,
-    min_hours = 18L,
-    method = c("smoothed", "raw"),
-    k_hour = 6L
-) {
-  
-  # Validate the requested smoothing method and required input columns.
-  
-  method <- match.arg(method)
-  
-  required <- c("doy", "Hour", "y")
-  missing <- setdiff(required, names(dat))
-  
-  if (length(missing) > 0L) {
-    stop("Missing observed-data columns: ",
-         paste(missing, collapse = ", "))
-  }
-  
-  if (length(min_hours) != 1L ||
-      !is.finite(min_hours) ||
-      min_hours < 2L || min_hours > 24L ||
-      min_hours != floor(min_hours)) {
-    stop("min_hours must be an integer from 2 to 24.")
-  }
-  
-  if (length(k_hour) != 1L ||
-      !is.finite(k_hour) ||
-      k_hour < 4L ||
-      k_hour > min_hours ||
-      k_hour != floor(k_hour)) {
-    stop("k_hour must be an integer between 4 and min_hours.")
-  }
-  
-  # Pool observations by day of year and clock hour across animals and years.
-  
-  hourly <- dat |>
-    dplyr::filter(
-      is.finite(y),
-      doy %in% 1:365,
-      is.finite(Hour),
-      Hour >= 0,
-      Hour < 24
-    ) |>
-    dplyr::mutate(
-      hour_bin = as.integer(floor(Hour)),
-      hour = hour_bin + 0.5
-    ) |>
-    dplyr::group_by(doy, hour_bin, hour) |>
-    dplyr::summarise(
-      hourly_median = stats::median(y),
-      n_records = dplyr::n(),
-      .groups = "drop"
-    )
-  
-  # Require at least min_hours observed hours per day of year.
-  
-  days <- split(hourly, hourly$doy)
-  
-  # The optional smoother is evaluated every 15 minutes.
-  hours <- seq(0, 23.75, by = 0.25)
-  
-  purrr::map_dfr(days, function(day) {
-    
-    if (nrow(day) < min_hours) {
-      return(NULL)
-    }
-    
-    if (method == "raw") {
-      
-      amplitude <- diff(range(day$hourly_median))
-      
-    } else {
-      
-      # A small cyclic GAM smooths the 24-hour descriptive profile.
-      smooth <- mgcv::gam(
-        hourly_median ~ s(hour, bs = "cc", k = k_hour),
-        data = as.data.frame(day),
-        knots = list(hour = c(0, 24)),
-        method = "REML"
-      )
-      
-      smoothed <- as.numeric(stats::predict(
-        smooth,
-        newdata = data.frame(hour = hours)
-      ))
-      
-      amplitude <- diff(range(smoothed))
-    }
-    
-    # Keep the amplitude and its observation count for this calendar day.
-    tibble::tibble(
-      doy = day$doy[1L],
-      observed_amplitude = amplitude,
-      n_hours = nrow(day),
-      n_records = sum(day$n_records)
-    )
-  }) |>
-    dplyr::arrange(doy)
 }
