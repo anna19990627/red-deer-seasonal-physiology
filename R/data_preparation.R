@@ -189,7 +189,7 @@ prepare_model_input <- function(data, daily) {
     )
 }
 
-# 6. Analysis-specific datasets --------------------------------------------
+# 6. Prepare AR(1) sequences -------------------------------------------
 
 # Sort hourly observations and identify the start of each AR(1) sequence.
 # Start a new sequence for each animal, after gaps exceeding three hours
@@ -209,7 +209,22 @@ prepare_hourly_ar <- function(dat) {
     dplyr::ungroup()
 }
 
-# Prepare one dataset for a selected response and analysis.
+# Sort daily observations and restart AR(1) sequences after missing days -------
+prepare_seasonal_ar <- function(dat) {
+  
+  dat |>
+    dplyr::arrange(population, ID, date) |>
+    dplyr::group_by(population, ID) |>
+    dplyr::mutate(
+      dt_days = as.integer(date - dplyr::lag(date)),
+      AR_start = is.na(dt_days) | dt_days != 1L
+    ) |>
+    dplyr::ungroup()
+}
+
+# 7. Analysis-specific datasets ----------------------------------------
+
+# Prepare response-specific datasets for temporal, seasonal and HFI analyses.
 make_model_data <- function(model_input, response,
                             analysis = c("temporal", "seasonal", "hfi"),
                             season = NULL,
@@ -321,7 +336,7 @@ make_model_data <- function(model_input, response,
   prepare_hourly_ar(d)
 }
 
-# Combine the summer and winter hourly datasets for one response.
+# Combine summer and winter observations for one HFI response.
 make_hfi_data <- function(model_input, response) {
   dplyr::bind_rows(
     make_model_data(model_input, response, "hfi", "Summer"),
@@ -329,7 +344,8 @@ make_hfi_data <- function(model_input, response) {
   )
 }
 
-# Select one response/season and create the factors used by the GAMMs.
+# Prepare a response- and season-specific HFI dataset for model fitting.
+# Check data completeness, define model factors and prepare AR(1) sequences.
 prepare_hfi_model_data <- function(dat, response, season) {
   
   # Check the requested response/season and required model columns.

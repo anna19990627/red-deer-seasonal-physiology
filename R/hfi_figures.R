@@ -326,10 +326,3 @@ save_hfi_combined_figure <- function(
   c(pdf_file, tiff_file)
 }
 
-# 5. Export HFI model diagnostics ----------------------------------------------
-
-save_hfi_diagnostics <- function(model, validation, response, season) {
-  save_model_diagnostics(
-    model, validation, file.path(response, season), analysis = "hfi"
-  )
-}

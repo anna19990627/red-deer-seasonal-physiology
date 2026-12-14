@@ -50,7 +50,7 @@ make_hfi_formula <- function(model_id, k_hour, k_hfi, k_season,
   formulas[[model_id]]
 }
 
-# 2. Model family and data preparation --------------------------------------
+# 2. Response distribution ----------------------------------------------------
 
 # Select the response distribution used for each HFI model.
 hfi_family <- function(response) {

@@ -160,22 +160,6 @@ fit_seasonal_selection <- function(dat, k = 6,family = stats::gaussian) {
   ))
 }
 
-
-# Sort daily observations and restart AR(1) sequences after missing days -------
-
-prepare_seasonal_ar <- function(dat) {
-  
-  dat |>
-    dplyr::arrange(population, ID, date) |>
-    dplyr::group_by(population, ID) |>
-    dplyr::mutate(
-      dt_days = as.integer(date - dplyr::lag(date)),
-      AR_start = is.na(dt_days) | dt_days != 1L
-    ) |>
-    dplyr::ungroup()
-}
-
-
 # 4. Fit selected seasonal model with chosen k and rho ----------
 
 fit_seasonal_final <- function(

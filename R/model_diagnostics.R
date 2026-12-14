@@ -106,10 +106,9 @@ validate_model <- function(model, model_noAR, dat,
   )
 }
 
-# 2. Analysis-specific validation -----------------------------------------
+# 2. Analysis-specific model validation --------------------------------
 
-# Validate models using the corresponding hourly or daily AR(1) sequences.
-
+# Validate temporal models using hourly AR(1) sequences.
 validate_temporal_model <- function(model, model_noAR, dat,
                                     response) {
   
@@ -119,6 +118,7 @@ validate_temporal_model <- function(model, model_noAR, dat,
   )
 }
 
+# Validate seasonal models using daily AR(1) sequences.
 validate_seasonal_model <- function(model, model_noAR, dat,
                                     response) {
   
@@ -128,9 +128,7 @@ validate_seasonal_model <- function(model, model_noAR, dat,
   )
 }
 
-# Reuse the shared diagnostics and add descriptive residuals by population,
-# HFI class and clock hour. 
-
+# Validate HFI models and summarise population-specific diel residuals.
 validate_hfi_model <- function(model, model_noAR, dat, response) {
   
   validation <- validate_model(
@@ -256,7 +254,7 @@ save_model_diagnostics <- function(
   unname(files)
 }
 
-# 4. Convenience wrappers for targets -------------------------------------
+# 4. Analysis-specific diagnostic exports ------------------------------
 
 # Save diagnostics in the corresponding analysis folder.
 save_temporal_diagnostics <- function(model, validation, response) {
@@ -265,4 +263,10 @@ save_temporal_diagnostics <- function(model, validation, response) {
 
 save_seasonal_diagnostics <- function(model, validation, response) {
   save_model_diagnostics(model, validation, response, analysis = "seasonal")
+}
+
+save_hfi_diagnostics <- function(model, validation, response, season) {
+  save_model_diagnostics(
+    model, validation, file.path(response, season), analysis = "hfi"
+  )
 }
