@@ -2,45 +2,33 @@
 # SEASONAL OBSERVATIONS FOR SUPPLEMENTARY FIGURES
 # =============================================================================
 # Prepare model-adjusted daily observations for standardised annual curves.
-# The response-scale residual retains deviations from the conditional fit.
-# Summarise each day/group by mean (Gaussian) or median (scaled Student-t).
 # These summaries are for visualisation only, not independent validation.
 
 prepare_seasonal_plot_observations <- function(
     dat, model, annual,
-    focal = c("feeding_all", "feeding_raetikon", "sex_all")
+    focal = c("feeding_all", "sex_all")
 ) {
-
   focal <- match.arg(focal)
   
+  # Use means for Gaussian models and medians for scaled Student-t models.
   aggregate_obs <- if (model$family$family == "gaussian") {
     mean
   } else {
     stats::median
   }
   
-  # Extract standardised predictions
+  # Extract the standardised predictions for the selected comparison.
   curves <- annual$curves |>
     dplyr::filter(.data$focal == .env$focal) |>
     dplyr::select(doy, group, standardised_fit = fit) |>
     dplyr::mutate(group = as.character(group))
   
-  if (focal == "feeding_raetikon") {
-    dat <- dat |>
-      dplyr::filter(
-        population == annual$reference$population
-      )
-  }
-  
-  # Conditional predictions including individual random effects
+  # Predict each observation, including its individual random effect.
   dat$conditional_fit <- stats::predict(
-    model,
-    newdata = dat,
-    type = "response",
-    discrete = FALSE
+    model, newdata = dat, type = "response", discrete = FALSE
   )
   
-  # Adjust observations to the standardised prediction scale
+  # Add the observed residuals to the corresponding standardised predictions.
   observed <- dat |>
     dplyr::mutate(
       group = if (focal == "sex_all") {
@@ -50,9 +38,7 @@ prepare_seasonal_plot_observations <- function(
       }
     ) |>
     dplyr::left_join(curves, by = c("doy", "group")) |>
-    dplyr::mutate(
-      adjusted = y - conditional_fit + standardised_fit
-    ) |>
+    dplyr::mutate(adjusted = y - conditional_fit + standardised_fit) |>
     dplyr::group_by(doy, group) |>
     dplyr::summarise(
       y_obs = aggregate_obs(adjusted),
@@ -63,6 +49,5 @@ prepare_seasonal_plot_observations <- function(
     )
   
   stopifnot(nrow(observed) > 0L, all(is.finite(observed$y_obs)))
-  
   observed
 }

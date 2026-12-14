@@ -1,8 +1,8 @@
 # =============================================================================
 # 03 | SEASONAL MODULATION
 # =============================================================================
-# Daily-median seasonal model pipeline: selection, fits, validation,
-# group-specific annual curves, approximate uncertainty and matched diagnostics.
+# Fit seasonal models to daily summaries and predict annual trajectories for
+# feeding regimes and sexes, standardised over the other groups.
 # Sourced by _targets.R. Do not run this as an independent pipeline.
 
 seasonal_targets <- list(
@@ -140,7 +140,7 @@ seasonal_targets <- list(
     format = "file"
   ),
   
-  # 2.4 Activity: annual predictions ----------------------------
+  ## 2.4 Activity: annual predictions and metrics -----------------------
   
   tar_target(
     seasonal_activity_annual,
@@ -158,7 +158,6 @@ seasonal_targets <- list(
     )
   ),
   
-  # Existing generic seasonal metric definitions also support activity.
   tar_target(
     seasonal_activity_metrics,
     extract_seasonal_metrics(seasonal_activity_annual, "activity")
@@ -276,25 +275,6 @@ seasonal_targets <- list(
     )
   ),
   
-  ## 3.5 Stationary heart rate: observed Rätikon overlay -------------
-  
-  tar_target(
-    seasonal_hr_obs_plot,
-    plot_seasonal_standardised_supplement(
-      dat = hr_seasonal,
-      model = seasonal_hr_final,
-      annual = seasonal_hr_annual,
-      focal = "feeding_raetikon",
-      y_label = "Heart rate (bpm)"
-    )
-  ),
-  
-  tar_target(
-    seasonal_hr_obs_file,
-    save_seasonal_observed_plot(seasonal_hr_obs_plot, "HR", "feeding_raetikon"),
-    format = "file"
-  ),
-  
   # 4. Rumen temperature -----------------------------------------------
   
   ## 4.1 Rumen temperature: ML candidate selection ------------------------
@@ -363,7 +343,7 @@ seasonal_targets <- list(
   
   tar_target(
     seasonal_tb_annual,
-    predict_seasonal_annual( seasonal_tb_final, tb_seasonal )
+    predict_seasonal_annual(seasonal_tb_final, tb_seasonal)
   ),
   
   tar_target(
@@ -381,55 +361,7 @@ seasonal_targets <- list(
     )
   ),
   
-  ## 4.5 Rumen temperature: observed Rätikon overlay ----------------
-  
-  tar_target(
-    seasonal_tb_obs_plot,
-    plot_seasonal_standardised_supplement(
-      dat = tb_seasonal,
-      model = seasonal_tb_final,
-      annual = seasonal_tb_annual,
-      focal = "feeding_raetikon",
-      y_label = "Rumen temperature (°C)"
-    )
-  ),
-  
-  tar_target(
-    seasonal_tb_obs_file,
-    save_seasonal_observed_plot(seasonal_tb_obs_plot, "TB", "feeding_raetikon"),
-    format = "file"
-  ),
-  
-  ## 4.6 Optional sex- and population-specific panels ------------------------
-  
-  tar_target(
-    seasonal_hr_sex_plot,
-    plot_seasonal_annual(seasonal_hr_annual, "sex", "Heart rate (bpm)")
-  ),
-  tar_target(
-    seasonal_tb_sex_plot,
-    plot_seasonal_annual(seasonal_tb_annual, "sex", "Rumen temperature (°C)")
-  ),
-  tar_target(
-    seasonal_hr_population_plot,
-    plot_seasonal_annual(seasonal_hr_annual, "population", "Heart rate (bpm)")
-  ),
-  tar_target(
-    seasonal_tb_population_plot,
-    plot_seasonal_annual(seasonal_tb_annual, "population", "Rumen temperature (°C)")
-  ),
-  tar_target(
-    seasonal_hr_feeding_contrast_plot,
-    plot_seasonal_contrast(seasonal_hr_annual, "feeding_raetikon", "Fed - unfed (bpm)")
-  ),
-  tar_target(
-    seasonal_tb_feeding_contrast_plot,
-    plot_seasonal_contrast(seasonal_tb_annual, "feeding_raetikon", "Fed - unfed (°C)")
-  ),
-  
-  # 5. Across-population feeding results: MAIN manuscript ----------------
-  
-  ## 5.1 Annual fed/unfed trajectories (equal populations and sexes) --------
+  # 5. Standardised feeding figures ---------------------------------------
   
   tar_target(
     seasonal_hr_feeding_all_plot,
@@ -445,8 +377,6 @@ seasonal_targets <- list(
     )
   ),
   
-  ## 5.2 Fed-minus-unfed contrasts -----------------------------------------
-  
   tar_target(
     seasonal_hr_feeding_all_contrast_plot,
     plot_seasonal_contrast(
@@ -460,8 +390,6 @@ seasonal_targets <- list(
       seasonal_tb_annual, "feeding_all", "Fed - unfed (°C)"
     )
   ),
-  
-  ## 5.3 Combined HR/TB main figure ---------------------------------------
   
   tar_target(
     seasonal_annual_figure,
@@ -479,27 +407,8 @@ seasonal_targets <- list(
     format = "file"
   ),
   
-  # 6. Rätikon feeding figures: SUPPLEMENT -------------------------------
+  # 6. Standardised sex figures -------------------------------------------
   
-  tar_target(
-    seasonal_raetikon_figure,
-    make_seasonal_annual_figure(
-      seasonal_hr_metrics, seasonal_tb_metrics, focal = "feeding_raetikon"
-    )
-  ),
-  
-  tar_target(
-    seasonal_raetikon_files,
-    save_seasonal_annual_figure(
-      seasonal_raetikon_figure,
-      stem = "seasonal_feeding_raetikon_both_sexes_HR_TB"
-    ),
-    format = "file"
-  ),
-  
-  # 7. Sex-specific annual physiology ----------------------------
-  
-  # 7.1 Combined HR and TB manuscript figure
   tar_target(
     seasonal_sex_figure,
     make_seasonal_annual_figure(
@@ -509,7 +418,6 @@ seasonal_targets <- list(
     )
   ),
   
-  # 7.2 Export PDF and TIFF
   tar_target(
     seasonal_sex_files,
     save_seasonal_annual_figure(
@@ -519,9 +427,7 @@ seasonal_targets <- list(
     format = "file"
   ),
   
-  
-  
-  # 7. Sex-specific observations with standardised model curves ------
+  # 7. Standardised sex curves with model-adjusted observations ------------
   
   tar_target(
     seasonal_hr_sex_supp_plot,
@@ -556,8 +462,18 @@ seasonal_targets <- list(
     )
   ),
   
+  tar_target(
+    seasonal_activity_max_sex_supp_plot,
+    plot_seasonal_standardised_supplement(
+      dat = act_max_seasonal,
+      model = seasonal_activity_max_final,
+      annual = seasonal_activity_max_annual,
+      focal = "sex_all",
+      y_label = "Peak daily activity (%)"
+    )
+  ),
   
-  # 8. Feeding observations with standardised model curves -----------
+  # 8. Standardised feeding curves with model-adjusted observations --------
   
   tar_target(
     seasonal_hr_feeding_supp_plot,
@@ -590,17 +506,5 @@ seasonal_targets <- list(
       focal = "feeding_all",
       y_label = "Activity (%)"
     )
-  ),
-  
-  tar_target(
-    seasonal_activity_max_sex_supp_plot,
-    plot_seasonal_standardised_supplement(
-      dat = act_max_seasonal,
-      model = seasonal_activity_max_final,
-      annual = seasonal_activity_max_annual,
-      focal = "sex_all",
-      y_label = "Peak daily activity (%)"
-    )
   )
-  
 )

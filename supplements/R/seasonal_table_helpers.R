@@ -16,7 +16,7 @@ show_seasonal_support <- function(support) {
 }
 
 show_seasonal_metrics <- function(intervals,
-                                  focal = c("feeding_all", "feeding_raetikon", "feeding", "sex_all", "sex", "population"),
+                                  focal = c("feeding_all", "sex_all"),
                                   kind = c("contrast", "trajectory", "both"),
                                   response = c("HR", "TB", "activity")) {
   focal <- match.arg(focal)
@@ -44,17 +44,13 @@ show_seasonal_metrics <- function(intervals,
     max_contrast_doy = "Date of largest daily contrast"
   )
   
-  # Use the same calendar formatter as the temporal supplementary tables.
-  # The date uncertainty is circular and has already been calculated upstream.
-
+  # Date intervals have already been calculated upstream.
   format_interval <- function(estimate, low, high, field, metric_kind) {
     if (!is.finite(estimate)) return("—")
-    
     if (grepl("_doy$", field)) {
       report_labelled_interval(estimate, low, high, report_day)
     } else {
       digits <- if (response == "TB") 3L else 1L
-      
       metric_unit <- if (
         response == "activity" &&
         (metric_kind == "contrast" || field == "annual_amplitude")
@@ -63,7 +59,6 @@ show_seasonal_metrics <- function(intervals,
       } else {
         unit
       }
-      
       paste(report_interval(estimate, low, high, digits), metric_unit)
     }
   }
