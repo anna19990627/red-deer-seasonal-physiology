@@ -1,10 +1,12 @@
 # =============================================================================
-# seasonal MODEL SELECTION AND FINAL FITTING
+# SEASONAL MODEL SELECTION AND FINAL FITTING
 # =============================================================================
-# The response is always dat$y and the analysis weight is dat$w.
-# ML candidate selection and fREML final fitting remain separate pipeline steps.
-# M2 response/feeding typo fixed; cyclic knot boundaries match selection.
-# Functions only: sourcing this file does not run analyses.
+
+# Model annual trajectories of physiology and activity and assess differences
+# between sexes, winter-feeding regimes and populations.
+# Compare candidate models using ML/AIC and refit the selected structure
+# with fREML and AR(1).
+# Final fitting settings are specified in pipeline/03_seasonal.R.
 
 # 1. Model formulas ----------------------------------------------------
 
@@ -105,7 +107,7 @@ fit_seasonal_selection <- function(dat, k = 6,family = stats::gaussian) {
     M7 = "Full model: feeding, sex and population annual trajectories"
   )
   
-  # Cyclic smooths join at midnight and at the turn of the year. 
+  # Define the boundaries of the annual cycle.
   knots_list <- list(
     doy = c(0.5, 365.5))
   
@@ -142,14 +144,12 @@ fit_seasonal_selection <- function(dat, k = 6,family = stats::gaussian) {
   )
   
   
-  # 4. Model selection table -----------------------------------
+  # Rank candidate models by AIC.
   
   selection <- rank_gam_candidates(models, labels)
   
   
-  # 5. Return results ------------------------------------------
-  
-  # Identify the model with the lowest AIC
+  # Return the selected model and model comparison results.
   best_model_name <- selection$model[1]
   
   return(list(
@@ -161,7 +161,7 @@ fit_seasonal_selection <- function(dat, k = 6,family = stats::gaussian) {
 }
 
 
-# 3. Sort daily data and mark AR(1) sequence starts -----------
+# Sort daily observations and restart AR(1) sequences after missing days -------
 
 prepare_seasonal_ar <- function(dat) {
   
@@ -188,7 +188,7 @@ fit_seasonal_final <- function(
     family = stats::gaussian
 ) {
   
-  # Check input data 
+  # Check the model variables and fitting settings.
   
   required <- c(
     "y", "doy", "date", "population", "ID",
@@ -232,14 +232,14 @@ fit_seasonal_final <- function(
     stop("Invalid AR(1) correlation parameter.")
   }
   
-  # Prepare data 
+  # Prepare categorical variables and AR(1) sequences.
   
   dat$population <- factor(dat$population)
   dat$ID <- factor(dat$ID)
   
   dat <- prepare_seasonal_ar(dat)
   
-  # Construct formula 
+  # Define the selected model with its final basis dimensions.
   
   formula_final <- make_seasonal_formula(
     model_id = model_id,
@@ -251,8 +251,7 @@ fit_seasonal_final <- function(
   
   environment(formula_final) <- environment()
   
-  # Fit model 
-  
+  # Fit the final model using fREML and AR(1).
   m_final <- mgcv::bam(
     formula = formula_final,
     data = dat,
@@ -265,5 +264,6 @@ fit_seasonal_final <- function(
     AR.start = dat$AR_start
   )
   
+  # Store observation identities for subsequent diagnostic checks.
   return(stamp_model_rows(m_final, dat))
 }

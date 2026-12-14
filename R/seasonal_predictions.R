@@ -1,13 +1,10 @@
 # =============================================================================
 # SEASONAL PREDICTIONS AND METRICS
 # =============================================================================
-# Input: fitted seasonal GAMMs and their corresponding daily HR/TB datasets.
-# Predict annual curves for feeding, sex and population; calculate exact
-# contrasts, seasonal summaries and model-based uncertainty.
-# Standardised curves weight populations/sexes equally, not by sample size.
-# Individual random intercepts are excluded from all annual predictions.
-# Functions only: sourcing this file does not run analyses.
-# Dependency: linear_estimates(X, model), defined in the shared model utilities.
+# Predict annual trajectories for sex, feeding regime and population.
+# Calculate standardised predictions, group contrasts and seasonal metrics
+# for physiology and activity, including model-based uncertainty.
+# Individual random effects are excluded from all predictions.
 
 # 1. Supported reference and population profiles ------------------------------
 # Conditional comparisons use observed combinations in a reference population.
@@ -19,7 +16,7 @@ make_seasonal_profiles <- function(
     reference_sex = "f"
 ) {
   
-  # Identify observed population x feeding x sex combinations.
+  # Check the variables required to define prediction profiles.
   required <- c("population", "winter_feeding", "sex")
   missing <- setdiff(required, names(dat))
   
@@ -28,6 +25,7 @@ make_seasonal_profiles <- function(
          paste(missing, collapse = ", "))
   }
   
+  # Identify observed combinations of population, feeding regime and sex.
   keys <- dat |>
     dplyr::transmute(
       population = as.character(population),
@@ -36,6 +34,7 @@ make_seasonal_profiles <- function(
     ) |>
     dplyr::distinct()
   
+  # Check whether a particular combination is represented in the data.
   exists <- function(pop, feeding, sex_value) {
     any(
       keys$population == pop &
@@ -45,7 +44,8 @@ make_seasonal_profiles <- function(
     )
   }
   
-  # A within-population feeding contrast avoids comparing distinct populations.
+  # Ensure that feeding and sex comparisons are supported
+  # within the reference population
   if (!exists(reference_population, "no", reference_sex) ||
       !exists(reference_population, "yes", reference_sex)) {
     stop(
@@ -62,6 +62,7 @@ make_seasonal_profiles <- function(
     )
   }
   
+  # Compare fed and unfed animals while holding population and sex constant
   feeding_profiles <- tibble::tibble(
     focal = "feeding",
     series_id = c("no", "yes"),
@@ -71,6 +72,7 @@ make_seasonal_profiles <- function(
     sex = reference_sex
   )
   
+  # Compare females and males while holding population and feeding constant
   sex_profiles <- tibble::tibble(
     focal = "sex",
     series_id = c("f", "m"),
@@ -80,8 +82,7 @@ make_seasonal_profiles <- function(
     sex = c("f", "m")
   )
   
-  # Population curves are conditional on reference_sex and use observed cells.
-  # Unlike all-population feeding curves, they do not invent feeding regimes.
+  # Define population-specific profiles using observed feeding regimes only.
   population_profiles <- keys |>
     dplyr::filter(sex == reference_sex) |>
     dplyr::distinct(population, winter_feeding, sex) |>
@@ -99,7 +100,8 @@ make_seasonal_profiles <- function(
 }
 
 # 2. Model-compatible prediction grids ----------------------------------------
-# Reuse the fitted factor levels and ordered by-factors in every prediction.
+# Ensures that the prediction dataset uses the same categorical variable types 
+# and factor levels as the model-fitting dataset
 
 prepare_seasonal_prediction_grid <- function(grid, dat) {
   
@@ -109,21 +111,23 @@ prepare_seasonal_prediction_grid <- function(grid, dat) {
   )
   missing <- setdiff(required, names(dat))
   
+  # Check the factor variables required for prediction.
   if (length(missing) > 0L) {
     stop("Missing seasonal prediction columns: ", paste(missing, collapse = ", "))
   }
   
+  # Match the factor levels and ordered factors to the model data.
   factor_columns <- setdiff(required, "ID")
   if (!all(vapply(dat[factor_columns], is.factor, logical(1)))) {
     stop("Population, feeding, sex and their by-variables must be factors.")
   }
   
+  # Use a placeholder ID because individual random effects are excluded.
   ID_levels <- levels(factor(dat$ID))
   if (length(ID_levels) == 0L) {
     stop("No valid ID factor levels for seasonal prediction.")
   }
   
-  # The ID level is only a placeholder: its random intercept is removed below.
   result <- grid |>
     dplyr::mutate(
       population = factor(
@@ -145,6 +149,7 @@ prepare_seasonal_prediction_grid <- function(grid, dat) {
       ID = factor(ID_levels[1L], levels = ID_levels)
     )
   
+  # Check that all prediction groups have valid factor levels.
   if (anyNA(result[required])) {
     stop("Prediction grid contains unknown or missing model factor levels.")
   }
@@ -152,6 +157,7 @@ prepare_seasonal_prediction_grid <- function(grid, dat) {
   result
 }
 
+# Create the prediction matrix and exclude individual random effects.
 seasonal_prediction_matrix <- function(model, grid) {
   
   # The lpmatrix preserves covariances among all fitted effects and smooths.

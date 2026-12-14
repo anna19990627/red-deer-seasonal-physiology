@@ -6,7 +6,29 @@
 # The points are descriptive summaries, whereas the model curve averages all 24 
 # clock hours and excludes random intercepts.
 
-# 1. Descriptive annual observations ------------------------------------------
+# 1. Pool observations by day of year and clock hour -----------------
+# Calculate hourly medians across individuals and years.
+
+pool_temporal_hourly <- function(dat) {
+  
+  dat |>
+    dplyr::filter(
+      is.finite(y),
+      doy %in% 1:365,
+      is.finite(Hour),
+      Hour >= 0,
+      Hour < 24
+    ) |>
+    dplyr::mutate(hour_bin = as.integer(floor(Hour))) |>
+    dplyr::group_by(doy, hour_bin) |>
+    dplyr::summarise(
+      hourly_median = stats::median(y),
+      n_records = dplyr::n(),
+      .groups = "drop"
+    )
+}
+
+# 2. Descriptive annual observations ------------------------------------------
 # Pool the observed values within hour-of-day bins, then give each represented
 # hour equal weight when summarising a day of year. 
 
@@ -30,30 +52,15 @@ summarise_temporal_observations <- function(dat, min_hours = 18) {
     stop("min_hours must be an integer from 1 to 24.")
   }
   
-  # Use the actual observations. One year-day/clock-hour can include records
-  # from multiple animals and years.
-  hourly <- dat |>
-    dplyr::filter(
-      is.finite(y),
-      doy %in% 1:365,
-      is.finite(Hour),
-      Hour >= 0,
-      Hour < 24
-    ) |>
-    dplyr::mutate(hour_bin = as.integer(floor(Hour))) |>
-    dplyr::group_by(doy, hour_bin) |>
-    dplyr::summarise(
-      hourly_median = stats::median(y),
-      n_records = dplyr::n(),
-      .groups = "drop"
-    )
+  # Pool observations across individuals and years.
+  hourly <- pool_temporal_hourly(dat)
   
   if (nrow(hourly) == 0L) {
     stop("No valid temporal observations for the annual overlay.")
   }
   
-  # Average the available hourly medians and require broad diel coverage.
-  # These values are observational summaries.
+  # Average the hourly medians for each day of year, requiring at least 
+  # min_hours represented hours.
   observed <- hourly |>
     dplyr::group_by(doy) |>
     dplyr::summarise(
@@ -72,28 +79,12 @@ summarise_temporal_observations <- function(dat, min_hours = 18) {
   observed
 }
 
-# 2. Descriptive annual-average diel observations -------------------
+# 3. Observed annual-average diel trajectory -------------------------
 
 summarise_temporal_mean_diel <- function(dat) {
   
-  # Pool observations within each day-of-year and hourly bin.
-  dat |>
-    dplyr::filter(
-      is.finite(y),
-      doy %in% 1:365,
-      is.finite(Hour),
-      Hour >= 0,
-      Hour < 24
-    ) |>
-    dplyr::mutate(
-      Hour = as.integer(floor(Hour))
-    ) |>
-    dplyr::group_by(doy, Hour) |>
-    dplyr::summarise(
-      hourly_median = stats::median(y),
-      n_records = dplyr::n(),
-      .groups = "drop"
-    ) |>
+  pool_temporal_hourly(dat) |>
+    dplyr::rename(Hour = hour_bin) |>
     
     # Give each represented day of year equal weight per hour.
     dplyr::group_by(Hour) |>
@@ -143,26 +134,9 @@ summarise_observed_diel <- function(
     stop("k_hour must be an integer between 4 and min_hours.")
   }
   
-  # Pool observations by day of year and clock hour across animals and years.
-  
-  hourly <- dat |>
-    dplyr::filter(
-      is.finite(y),
-      doy %in% 1:365,
-      is.finite(Hour),
-      Hour >= 0,
-      Hour < 24
-    ) |>
-    dplyr::mutate(
-      hour_bin = as.integer(floor(Hour)),
-      hour = hour_bin + 0.5
-    ) |>
-    dplyr::group_by(doy, hour_bin, hour) |>
-    dplyr::summarise(
-      hourly_median = stats::median(y),
-      n_records = dplyr::n(),
-      .groups = "drop"
-    )
+  # Pool hourly observations and assign hourly bin midpoints for smoothing.
+  hourly <- pool_temporal_hourly(dat) |>
+    dplyr::mutate(hour = hour_bin + 0.5)
   
   # Require at least min_hours observed hours per day of year.
   
