@@ -52,82 +52,13 @@ make_hfi_formula <- function(model_id, k_hour, k_hfi, k_season,
 
 # 2. Model family and data preparation --------------------------------------
 
-
+# Select the response distribution used for each HFI model.
 hfi_family <- function(response) {
   if (response %in% c("HR", "TB")) {
     mgcv::scat(link = "identity")
   } else {
     stats::gaussian(link = "identity")
   }
-}
-
-# Select one response/season and create the factors used by the GAMMs.
-prepare_hfi_model_data <- function(dat, response, season) {
-  
-  # Check the requested response/season and required model columns.
-  
-  if (length(response) != 1 ||
-      !response %in% c("HR", "TB", "activity") ||
-      length(season) != 1 ||
-      !season %in% c("Summer", "Winter")) {
-    stop("Unknown HFI response or season.")
-  }
-  
-  required <- c(
-    "response", "season", "y", "w", "Hour", "season_day",
-    "datetime", "date", "population", "ID", "sex", "HFI_class"
-  )
-  missing <- setdiff(required, names(dat))
-  
-  if (length(missing) > 0) {
-    stop("Missing HFI model columns: ", paste(missing, collapse = ", "))
-  }
-  
-  dat <- dat[
-    !is.na(dat$response) & !is.na(dat$season) &
-      as.character(dat$response) == response &
-      as.character(dat$season) == season,
-    , drop = FALSE
-  ]
-  
-  if (nrow(dat) == 0 || anyNA(dat[required])) {
-    stop("No complete HFI observations for the requested response and season.")
-  }
-  
-  if (any(!is.finite(dat$y)) ||
-      any(!is.finite(dat$w)) ||
-      any(dat$w <= 0)) {
-    stop("Invalid HFI response values or model weights.")
-  }
-  
-  if (any(!is.finite(dat$Hour)) ||
-      any(dat$Hour < 0 | dat$Hour >= 24) ||
-      any(!is.finite(dat$season_day))) {
-    stop("Invalid HFI time variables.")
-  }
-  
-  # Low HFI and female are the reference levels for fixed effects.
-  # An ordered factor activates only the High-HFI deviation smooth in M2.
-  
-  dat$population <- factor(dat$population)
-  dat$ID <- factor(dat$ID)
-  dat$sex <- factor(as.character(dat$sex), levels = c("f", "m"))
-  dat$HFI_class <- factor(
-    as.character(dat$HFI_class), levels = c("Low HFI", "High HFI")
-  )
-  dat$HFI_by <- ordered(
-    as.character(dat$HFI_class), levels = c("Low HFI", "High HFI")
-  )
-  
-  if (anyNA(dat[c("sex", "HFI_class", "HFI_by")]) ||
-      nlevels(droplevels(dat$sex)) != 2 ||
-      nlevels(droplevels(dat$HFI_class)) != 2) {
-    stop("Both sexes and both HFI classes are needed for the HFI comparisons.")
-  }
-  
-  # Sort the observations and mark the AR(1) sequence starts.
-  
-  prepare_hourly_ar(dat)
 }
 
 # 3. Candidate model selection ------------------------------------------------
@@ -158,7 +89,7 @@ fit_hfi_selection <- function(dat, k = 6) {
   dat <- prepare_hfi_model_data(dat, response, season)
 
   # Use the same initial dimensions in all candidates (no AR(1) during ML).
-  # Hour is cyclic at midnight; season_day is not cyclic within a season.
+  # Hour is cyclic at midnight; season_day is not cyclic.
 
   k_hour <- k
   k_hfi <- k
@@ -280,7 +211,8 @@ fit_hfi_final <- function(
     rho = rho_value,
     AR.start = dat$AR_start
   )
-
+  
+  # Store the model specification and fitting settings for reporting.
   attr(m_final, "hfi_settings") <- list(
     response = response,
     season = season,
@@ -297,38 +229,4 @@ fit_hfi_final <- function(
   # Retain row identities for validation and residual-alignment checks.
   
   return(stamp_model_rows(m_final, dat))
-}
-
-# 5. Model validation ----------------------------------------------------------
-# Reuse the shared diagnostics and add descriptive residuals by population,
-# HFI class and clock hour. 
-
-validate_hfi_model <- function(model, model_noAR, dat, response) {
-  
-  validation <- validate_model(
-    model, model_noAR, dat, response, prepare_hourly_ar
-  )
-  
-  sorted <- prepare_hourly_ar(dat)
-  residual <- as.numeric(stats::residuals(model, type = "response"))
-  
-  if (length(residual) != nrow(sorted)) {
-    stop("HFI residuals do not align with the model-data rows.")
-  }
-  
-  validation$population_diel_residuals <- sorted |>
-    dplyr::mutate(residual = residual) |>
-    dplyr::group_by(population, HFI_class, Hour) |>
-    dplyr::summarise(
-      mean_residual = mean(residual),
-      median_residual = stats::median(residual),
-      n_records = dplyr::n(),
-      n_animals = dplyr::n_distinct(ID),
-      .groups = "drop"
-    )
-  
-  validation$settings <- attr(model, "hfi_settings")
-  validation$selected_model_id <- attr(model, "selected_model_id")
-  
-  return(validation)
 }

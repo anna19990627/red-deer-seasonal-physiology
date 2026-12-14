@@ -128,6 +128,39 @@ validate_seasonal_model <- function(model, model_noAR, dat,
   )
 }
 
+# Reuse the shared diagnostics and add descriptive residuals by population,
+# HFI class and clock hour. 
+
+validate_hfi_model <- function(model, model_noAR, dat, response) {
+  
+  validation <- validate_model(
+    model, model_noAR, dat, response, prepare_hourly_ar
+  )
+  
+  sorted <- prepare_hourly_ar(dat)
+  residual <- as.numeric(stats::residuals(model, type = "response"))
+  
+  if (length(residual) != nrow(sorted)) {
+    stop("HFI residuals do not align with the model-data rows.")
+  }
+  
+  validation$population_diel_residuals <- sorted |>
+    dplyr::mutate(residual = residual) |>
+    dplyr::group_by(population, HFI_class, Hour) |>
+    dplyr::summarise(
+      mean_residual = mean(residual),
+      median_residual = stats::median(residual),
+      n_records = dplyr::n(),
+      n_animals = dplyr::n_distinct(ID),
+      .groups = "drop"
+    )
+  
+  validation$settings <- attr(model, "hfi_settings")
+  validation$selected_model_id <- attr(model, "selected_model_id")
+  
+  return(validation)
+}
+
 # 3. Save diagnostic files -------------------------------------------------
 
 # Writes model summaries, mgcv checks, a Q-Q plot, and five CSV tables.
