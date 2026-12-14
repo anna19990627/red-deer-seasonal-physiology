@@ -7,26 +7,6 @@
 
 # 1. Shared plotting utilities ------------------------------------------------
 
-# Place month labels at the middle of each month on a 365-day calendar.
-temporal_month_scale <- function(expand = ggplot2::expansion(mult = c(0.01, 0.01))) {
-  month_breaks <- as.integer(format(
-    as.Date(sprintf("2001-%02d-15", 1:12)), "%j"
-  ))
-  
-  ggplot2::scale_x_continuous(
-    breaks = month_breaks,
-    labels = month.abb,
-    limits = c(1, 365),
-    expand = expand
-  )
-}
-
-# Convert day of year to a readable date, wrapping at the year boundary.
-format_temporal_day <- function(doy) {
-  date <- as.Date("2001-01-01") + ((round(doy) - 1) %% 365)
-  paste(format(date, "%d"), month.abb[as.integer(format(date, "%m"))])
-}
-
 # Split transition periods that cross New Year across the plot edges.
 split_temporal_band <- function(xmin, xmax) {
   if (!all(is.finite(c(xmin, xmax))) || xmax < xmin) {
@@ -81,52 +61,6 @@ theme_temporal <- function(style = c("manuscript", "supplement", "mean_diel")) {
     )
 }
 
-# Arrange the manuscript panels with matching widths, tags and spacing.
-assemble_temporal_panels <- function(p_hr, p_tb, tag_position = c(0.02, 0.98)) {
-  tag_theme <- ggplot2::theme(
-    plot.tag = ggplot2::element_text(face = "bold", size = 14),
-    plot.tag.position = tag_position
-  )
-  
-  core <- patchwork::wrap_plots(
-    p_hr + ggplot2::labs(tag = "a") + tag_theme,
-    p_tb + ggplot2::labs(tag = "b") + tag_theme,
-    ncol = 2,
-    widths = c(1, 1)
-  )
-  
-  patchwork::wrap_plots(
-    patchwork::plot_spacer(), core, patchwork::plot_spacer(),
-    ncol = 1,
-    heights = c(0.15, 0.70, 0.15)
-  )
-}
-
-# Save a manuscript figure as an A4 landscape PDF and a 600-dpi TIFF.
-# Retain the figure-specific graphics devices; ... supplies PDF options only.
-save_temporal_manuscript_pair <- function(
-    plot, folder, stem, pdf_device, tiff_device = NULL, ...
-) {
-  dir.create(folder, recursive = TRUE, showWarnings = FALSE)
-  pdf_file <- file.path(folder, paste0(stem, ".pdf"))
-  tiff_file <- file.path(folder, paste0(stem, ".tiff"))
-  
-  ggplot2::ggsave(
-    filename = pdf_file, plot = plot,
-    width = 297, height = 210, units = "mm",
-    device = pdf_device, bg = "white", ...
-  )
-  
-  ggplot2::ggsave(
-    filename = tiff_file, plot = plot,
-    width = 297, height = 210, units = "mm",
-    device = tiff_device, dpi = 600, compression = "lzw", bg = "white"
-  )
-  
-  c(pdf_file, tiff_file)
-}
-
-
 # 2. Annual physiology --------------------------------------------------------
 
 # Draw a common panel using response-specific curves and annotations.
@@ -160,7 +94,7 @@ plot_temporal_annual_panel <- function(curve, bands, points, phase_labels,
       inherit.aes = FALSE, size = 2.9, lineheight = 0.86,
       vjust = 1, fontface = "bold"
     ) +
-    temporal_month_scale(expand = c(0.01, 0)) +
+    annual_month_scale(expand = c(0.01, 0)) +
     ggplot2::scale_y_continuous(
       name = y_label, expand = ggplot2::expansion(mult = c(0, 0))
     ) +
@@ -200,11 +134,11 @@ make_temporal_annual_figure <- function(hr_metrics, bt_metrics) {
     fit = c(hr_metrics$minimum_value, hr_metrics$maximum_value, hr_metrics$turning_value),
     label = c(
       paste0("Winter minimum\n", round(hr_metrics$minimum_value, 1), " bpm; ",
-             format_temporal_day(hr_metrics$minimum_day)),
+             format_annual_day(hr_metrics$minimum_day)),
       paste0("Spring peak\n", round(hr_metrics$maximum_value, 1), " bpm; ",
-             format_temporal_day(hr_metrics$maximum_day)),
+             format_annual_day(hr_metrics$maximum_day)),
       paste0("Autumn shoulder\n", round(hr_metrics$turning_value, 1), " bpm; ",
-             format_temporal_day(hr_metrics$turning_day))
+             format_annual_day(hr_metrics$turning_day))
     ),
     label_x = c(hr_metrics$minimum_day + 5,
                 hr_metrics$maximum_day + 60,
@@ -258,9 +192,9 @@ make_temporal_annual_figure <- function(hr_metrics, bt_metrics) {
     fit = c(bt_metrics$minimum_value, bt_metrics$maximum_value),
     label = c(
       paste0("Annual minimum\n", round(bt_metrics$minimum_value, 2), " °C; ",
-             format_temporal_day(bt_metrics$minimum_day)),
+             format_annual_day(bt_metrics$minimum_day)),
       paste0("Annual maximum\n", round(bt_metrics$maximum_value, 2), " °C; ",
-             format_temporal_day(bt_metrics$maximum_day))
+             format_annual_day(bt_metrics$maximum_day))
     ),
     label_x = c(bt_metrics$minimum_day + 20, bt_metrics$maximum_day + 15),
     label_y = c(bt_metrics$minimum_value + 0.28 * bt_span,
@@ -289,12 +223,12 @@ make_temporal_annual_figure <- function(hr_metrics, bt_metrics) {
   )
   
   # Combine the panels using the original annual-figure tag positions.
-  assemble_temporal_panels(p_hr_annual, p_bt_annual, tag_position = c(0.01, 0.99))
+  assemble_annual_panels(p_hr_annual, p_bt_annual, tag_position = c(0.01, 0.99))
 }
 
 # Export the annual manuscript figure.
 save_temporal_annual_figure <- function(plot) {
-  save_temporal_manuscript_pair(
+  save_manuscript_pair(
     plot, folder = "outputs/temporal_figures", stem = "seasonal_physiology",
     pdf_device = grDevices::cairo_pdf
   )
@@ -332,7 +266,7 @@ plot_temporal_observed_supplement <- function(
       data = predictions, ggplot2::aes(x = doy, y = fit),
       colour = "black", linewidth = 1.10
     ) +
-    temporal_month_scale(expand = ggplot2::expansion(mult = c(0.005, 0.005))) +
+    annual_month_scale(expand = ggplot2::expansion(mult = c(0.005, 0.005))) +
     ggplot2::labs(x = "Month", y = y_label) +
     theme_temporal("supplement")
 }
@@ -377,7 +311,7 @@ plot_temporal_diel_amplitude <- function(result, y_label, observed = NULL) {
       ggplot2::aes(ymin = lower, ymax = upper), fill = "grey75", alpha = 0.40
     ) +
     ggplot2::geom_line(ggplot2::aes(y = fit), colour = "black", linewidth = 1.15) +
-    temporal_month_scale() +
+    annual_month_scale() +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.04, 0.08))) +
     ggplot2::labs(x = "Month", y = y_label) +
     theme_temporal("manuscript")
@@ -415,7 +349,7 @@ add_temporal_diel_extrema <- function(
       label_x = pmax(15, pmin(350, doy + dx)),
       label_y = value + dy * y_span,
       label = paste0(type, "\n", sprintf("%.*f", digits, value), " ", unit,
-                     "\n", format_temporal_day(doy))
+                     "\n", format_annual_day(doy))
     )
   
   # Connect the extrema to their labels.
@@ -438,7 +372,7 @@ add_temporal_diel_extrema <- function(
 
 # Retain the existing diel panel interface and reuse the shared arrangement.
 assemble_temporal_diel_panels <- function(p_hr, p_tb) {
-  assemble_temporal_panels(p_hr, p_tb)
+  assemble_annual_panels(p_hr, p_tb)
 }
 
 # Combined diel-amplitude manuscript figure.
@@ -467,7 +401,7 @@ save_temporal_diel_figure <- function(plot, folder = "outputs/temporal_figures")
     grDevices::tiff
   }
   
-  save_temporal_manuscript_pair(
+  save_manuscript_pair(
     plot, folder, stem = "diel_amplitude_annual_HR_TB",
     pdf_device = "pdf", tiff_device = tiff_device, useDingbats = FALSE
   )

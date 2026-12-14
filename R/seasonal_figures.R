@@ -19,21 +19,6 @@ seasonal_plot_theme <- function() {
     )
 }
 
-seasonal_month_breaks <- function() {
-  # A non-leap year matches the model's 365-day annual prediction grid.
-  as.integer(format(
-    as.Date(sprintf("2001-%02d-15", 1:12)), "%j"
-  ))
-}
-
-seasonal_format_day <- function(doy) {
-  date <- as.Date("2001-01-01") + round(doy) - 1L
-  paste(
-    format(date, "%d"),
-    month.abb[as.integer(format(date, "%m"))]
-  )
-}
-
 seasonal_format_value <- function(value, response = c("HR", "TB")) {
   response <- match.arg(response)
   if (response == "HR") {
@@ -89,10 +74,7 @@ plot_seasonal_annual <- function(
       ggplot2::aes(x = doy, y = fit, colour = group, group = series_id),
       linewidth = 1.05
     ) +
-    ggplot2::scale_x_continuous(
-      breaks = seasonal_month_breaks(),
-      labels = month.abb,
-      limits = c(1, 365),
+    annual_month_scale(
       expand = ggplot2::expansion(mult = c(0.005, 0.005))
     ) +
     ggplot2::labs(x = "Month", y = y_label, colour = NULL, fill = NULL) +
@@ -150,10 +132,7 @@ plot_seasonal_contrast <- function(
       fill = "grey75", alpha = 0.6
     ) +
     ggplot2::geom_line(linewidth = 1.1, colour = "black") +
-    ggplot2::scale_x_continuous(
-      breaks = seasonal_month_breaks(),
-      labels = month.abb,
-      limits = c(1, 365),
+    annual_month_scale(
       expand = ggplot2::expansion(mult = c(0.005, 0.005))
     ) +
     ggplot2::labs(x = "Month", y = y_label) +
@@ -220,7 +199,7 @@ seasonal_annotation_data <- function(
     label <- paste0(
       title, "\n",
       seasonal_format_value(dat$fit[i], response), " · ",
-      seasonal_format_day(dat$doy[i])
+      format_annual_day(dat$doy[i])
     )
     if (!is.null(extra)) {
       label <- paste0(label, "\n", extra)
@@ -379,36 +358,31 @@ make_seasonal_annual_figure <- function(
     hr_metrics, tb_metrics,
     focal = c("feeding_all", "sex_all")
 ) {
+  
   focal <- match.arg(focal)
+  
+  # Draw the standardised annual trajectories.
   hr <- plot_seasonal_annual(
     hr_metrics$annual, focal, "Heart rate (bpm)"
-  ) + ggplot2::labs(tag = "a")
+  )
+  
   tb <- plot_seasonal_annual(
     tb_metrics$annual, focal, "Rumen temperature (°C)"
-  ) + ggplot2::labs(tag = "b")
+  )
   
+  # Add response-specific biological annotations.
   hr <- add_seasonal_annotations(
-    plot = hr, annual = hr_metrics$annual, focal = focal, response = "HR"
-  )
-  tb <- add_seasonal_annotations(
-    plot = tb, annual = tb_metrics$annual, focal = focal, response = "TB"
+    plot = hr, annual = hr_metrics$annual,
+    focal = focal, response = "HR"
   )
   
-  tag_theme <- ggplot2::theme(
-    plot.tag = ggplot2::element_text(face = "bold", size = 14),
-    plot.tag.position = c(0.02, 0.98)
+  tb <- add_seasonal_annotations(
+    plot = tb, annual = tb_metrics$annual,
+    focal = focal, response = "TB"
   )
-  fig_annual_core <- patchwork::wrap_plots(
-    hr + tag_theme,
-    tb + tag_theme,
-    ncol = 2, widths = c(1, 1)
-  )
-  patchwork::wrap_plots(
-    patchwork::plot_spacer(),
-    fig_annual_core,
-    patchwork::plot_spacer(),
-    ncol = 1, heights = c(0.15, 0.70, 0.15)
-  )
+  
+  # Combine the two panels.
+  assemble_annual_panels(hr, tb)
 }
 
 # 7. Export combined manuscript figure ----------------------------------------
@@ -416,22 +390,14 @@ make_seasonal_annual_figure <- function(
 save_seasonal_annual_figure <- function(
     plot, stem = "seasonal_feeding_HR_TB"
 ) {
-  folder <- "outputs/seasonal_figures"
-  dir.create(folder, recursive = TRUE, showWarnings = FALSE)
-  pdf_file <- file.path(folder, paste0(stem, ".pdf"))
-  tiff_file <- file.path(folder, paste0(stem, ".tiff"))
   
-  ggplot2::ggsave(
-    pdf_file, plot = plot,
-    width = 297, height = 210, units = "mm",
-    device = "pdf", bg = "white", useDingbats = FALSE
+  save_manuscript_pair(
+    plot = plot,
+    folder = "outputs/seasonal_figures",
+    stem = stem,
+    pdf_device = "pdf",
+    useDingbats = FALSE
   )
-  ggplot2::ggsave(
-    tiff_file, plot = plot,
-    width = 297, height = 210, units = "mm",
-    dpi = 600, compression = "lzw", bg = "white"
-  )
-  c(pdf_file, tiff_file)
 }
 
 # 8. Model-adjusted observations with standardised annual curves ----------------

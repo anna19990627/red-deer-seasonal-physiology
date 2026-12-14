@@ -55,7 +55,7 @@ seasonal_prediction_matrix <- function(model, grid) {
     model, newdata = as.data.frame(grid), type = "lpmatrix", discrete = FALSE
   )
   
-  # Exclude individual random effects but retain population effects.
+  # Exclude ID random effects.
   X[, grepl("^s\\(ID\\)", colnames(X))] <- 0
   X
 }
@@ -108,7 +108,6 @@ predict_seasonal_annual <- function(model, dat) {
     )
   
   # Predict every day for every population, sex and feeding combination.
-  # This balanced grid also includes unobserved combinations.
   grid <- tidyr::expand_grid(
     winter_feeding = feeding,
     doy = 1:365,
@@ -119,8 +118,8 @@ predict_seasonal_annual <- function(model, dat) {
   X <- seasonal_prediction_matrix(model, grid)
   
   # Average the prediction matrix for each group and day.
-  # For feeding, average over populations and sexes; for sex, average over
-  # populations and feeding regimes. All included cells have equal weight.
+  # For feeding, average over populations and sexes. For sex, average over
+  # populations and feeding regimes. 
   make_comparison <- function(focal, variable, groups, labels, contrast_id,
                               contrast_label, sex_label, feeding_label) {
     group_id <- (match(as.character(grid[[variable]]), groups) - 1L) *
@@ -225,17 +224,20 @@ seasonal_summary_vector <- function(
     stop("Expected 365 finite daily values ordered from DOY 1 to 365.")
   }
   
+  # Define winter and summer on a 365-day calendar.
   dates <- as.Date("2001-01-01") + doy - 1L
   months <- as.integer(format(dates, "%m"))
   winter <- months %in% c(12L, 1L, 2L)
   summer <- months %in% c(6L, 7L, 8L)
   
+  # Calculate annual and seasonal means.
   out <- c(
     annual_mean = mean(fit),
     winter_mean = mean(fit[winter]),
     summer_mean = mean(fit[summer])
   )
   
+  # Extract extrema and amplitude for individual trajectories.
   if (kind == "trajectory") {
     out <- c(
       out,
@@ -247,6 +249,8 @@ seasonal_summary_vector <- function(
     )
   } else {
     abs_max <- max(abs(fit))
+    
+    # Identify the largest absolute difference between groups.
     out <- c(
       out,
       maximum_absolute_contrast = abs_max,
@@ -260,6 +264,7 @@ seasonal_summary_vector <- function(
   out
 }
 
+# Calculate summary metrics for every trajectory and contrast.
 seasonal_summary_rows <- function(annual) {
   parts <- list(trajectory = annual$curves, contrast = annual$contrasts)
   
@@ -289,6 +294,7 @@ seasonal_summary_rows <- function(annual) {
   }))
 }
 
+# wrapper that combines three things into one object
 extract_seasonal_metrics <- function(
     pred, response = c("HR", "TB", "activity")
 ) {
@@ -297,8 +303,8 @@ extract_seasonal_metrics <- function(
 }
 
 # 4. Uncertainty in seasonal metrics -------------------------------------------
-# Simulate coefficient sets and recalculate metrics; do not refit the model.
-
+# Simulate coefficient sets and recalculate metrics.
+# calculates the uncertainty around all 42 metrics
 simulate_seasonal_metrics <- function(
     model, dat, point_metrics, response,
     n_draws = 2000L, seed = 12345L

@@ -2,8 +2,9 @@
 # SEASONAL OBSERVATIONS FOR SUPPLEMENTARY FIGURES
 # =============================================================================
 # Prepare model-adjusted daily observations for standardised annual curves.
-# These summaries are for visualisation only, not independent validation.
+# These summaries are for visualisation only.
 
+# Calculate the background points for the seasonal supplementary figures
 prepare_seasonal_plot_observations <- function(
     dat, model, annual,
     focal = c("feeding_all", "sex_all")
@@ -28,7 +29,8 @@ prepare_seasonal_plot_observations <- function(
     model, newdata = dat, type = "response", discrete = FALSE
   )
   
-  # Add the observed residuals to the corresponding standardised predictions.
+  # Adjust observations for non-focal model effects while retaining
+  # their deviations from the fitted model.
   observed <- dat |>
     dplyr::mutate(
       group = if (focal == "sex_all") {
