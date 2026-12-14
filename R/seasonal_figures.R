@@ -243,8 +243,13 @@ seasonal_annotation_data <- function(
     
     if (response == "HR") {
       # Annual peaks, female autumn shoulder and male rut-associated features.
+      # Identify annual minima and maxima for both sexes.
+      female_min <- which.min(female$fit)
+      male_min <- which.min(male$fit)
+      
       female_peak <- which.max(female$fit)
       male_peak <- which.max(male$fit)
+      
       female_shoulder <- pick_extremum(
         female, "2001-08-20", "2001-10-15", "max"
       )
@@ -257,7 +262,16 @@ seasonal_annotation_data <- function(
       recovery <- male$fit[male_post_peak] - male$fit[male_dip]
       annotations <- dplyr::bind_rows(
         annotation(
-          female, female_peak, "Female annual peak", dx = -35, dy = 0.16
+          female, female_min, "Female annual minimum",
+          dx = 20, dy = 0.50
+        ),
+        annotation(
+          male, male_min, "Male annual minimum",
+          dx = 75, dy = -0.04
+        ),
+        annotation(
+          female, female_peak, "Female annual peak",
+          dx = -35, dy = 0.16
         ),
         annotation(
           female, female_shoulder, "Female autumn shoulder",
@@ -292,7 +306,7 @@ seasonal_annotation_data <- function(
       annotations <- dplyr::bind_rows(
         annotation(
           female, female_min, "Female annual minimum",
-          dx = 20, dy = 0.48
+          dx = 30, dy = 0.42
         ),
         annotation(
           male, male_min, "Male annual minimum", dx = 35, dy = -0.13
