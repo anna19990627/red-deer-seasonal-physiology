@@ -1,10 +1,9 @@
 # =============================================================================
 # HFI FIGURES AND EXPORTS
 # =============================================================================
-# Input: standardised HFI predictions and model-adjusted hourly observations.
-# Main: model-derived Low/High-HFI diel curves with pointwise 95% intervals.
-# Supplement: the SAME curves and intervals with model-adjusted observations behind.
-# Adjustments are calculated in hfi_observations.R for visualisation only.
+# Draw standardised Low- and High-HFI diel trajectories for summer and winter.
+# Include biological annotations in the manuscript figure and model-adjusted
+# observations in the supplementary figure.
 
 # 1. Shared HFI figure formatting ----------------------------------------------
 # Consistent colours, response labels and one legend for curves and ribbons.
@@ -56,7 +55,6 @@ hfi_plot_theme <- function(base_size = 11) {
 }
 
 # Draw one colour legend for both HFI classes.
-
 hfi_class_scales <- function() {
   colours <- hfi_group_colours()
   
@@ -160,8 +158,7 @@ plot_hfi_diel <- function(prediction, observations = NULL, y_label = NULL) {
     hfi_plot_theme()
 }
 
-# Selected winter HFI contrasts for figure annotations ----------------
-
+# Format selected winter HFI contrasts for manuscript annotations.
 hfi_winter_label <- function(prediction) {
   
   d <- prediction$predictions
@@ -299,30 +296,20 @@ make_hfi_combined_figure <- function(predictions, observations = NULL) {
 
 # 4. Export the combined manuscript/supplement figures ------------------------
 
+# Export the combined HFI figure as PDF and TIFF.
 save_hfi_combined_figure <- function(
     plot, version = c("main", "supplement")
 ) {
   
   version <- match.arg(version)
-  folder <- file.path("outputs", "combined_hfi_figures")
-  dir.create(folder, recursive = TRUE, showWarnings = FALSE)
   
-  stem <- file.path(folder, paste0("HFI_six_panel_", version))
-  pdf_file <- paste0(stem, ".pdf")
-  tiff_file <- paste0(stem, ".tiff")
-  
-  ggplot2::ggsave(
-    filename = pdf_file, plot = plot,
-    width = 210, height = 270, units = "mm",
-    device = grDevices::cairo_pdf, bg = "white"
+  save_manuscript_pair(
+    plot = plot,
+    folder = "outputs/combined_hfi_figures",
+    stem = paste0("HFI_six_panel_", version),
+    pdf_device = grDevices::cairo_pdf,
+    tiff_device = "tiff",
+    width = 210,
+    height = 270
   )
-  
-  ggplot2::ggsave(
-    filename = tiff_file, plot = plot,
-    width = 210, height = 270, units = "mm",
-    device = "tiff", dpi = 600, compression = "lzw", bg = "white"
-  )
-  
-  c(pdf_file, tiff_file)
 }
-

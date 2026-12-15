@@ -7,13 +7,11 @@
 # Plot points are model-adjusted hourly summaries; coverage checks remain descriptive.
 
 # 1. Model-adjusted HFI diel profiles -----------------------------------
-# Aggregate response-scale residuals by HFI class and clock hour, then add
-# the standardised prediction at the hourly midpoint.
 
+# Background points for supplementary figures
 prepare_hfi_plot_observations <- function(dat, model, prediction) {
   
   # Expect the already-prepared data for exactly one response and season.
-  
   required <- c(
     "response", "season", "Hour", "HFI_class", "y",
     "population", "ID", "date"
@@ -43,14 +41,15 @@ prepare_hfi_plot_observations <- function(dat, model, prediction) {
       !identical(season, prediction$settings$season)) {
     stop("HFI observations do not match the prediction response/season.")
   }
-
+  
+  # Use means for Gaussian models and medians for scaled Student-t models.
   aggregate_obs <- if (model$family$family == "gaussian") {
     mean
   } else {
     stats::median
   }
 
-  # Predict at the actual recorded hours, before assigning hourly bins.
+  # Predict each observation at its recorded time, including random effects.
   dat$conditional_fit <- stats::predict(
     model, newdata = dat, type = "response",
     discrete = FALSE, block.size = 5000L
@@ -63,9 +62,8 @@ prepare_hfi_plot_observations <- function(dat, model, prediction) {
     stop("Duplicate HFI prediction hours/classes.")
   }
 
-  # Use the midpoint of each hourly bin, like the temporal observations.
-  # Every recorded animal-hour contributes equally within its HFI class/hour.
-  
+  # Summarise residuals within each HFI class and hourly bin.
+  # Assign the summaries to the midpoint of each hourly bin.
   observed <- dat |>
     dplyr::mutate(
       residual = y - conditional_fit,
@@ -96,9 +94,9 @@ prepare_hfi_plot_observations <- function(dat, model, prediction) {
   observed
 }
 
-# 2. Simple HFI sampling coverage ----------------------------------------------
-# Count unique animal-days and animals in each HFI class by season/population.
+# 2. HFI sampling coverage ----------------------------------------------
 
+# Count unique animal-days and animals in each HFI class by season/population.
 summarise_hfi_support <- function(dat) {
   
   required <- c("season", "population", "ID", "date", "HFI_class")
@@ -146,7 +144,6 @@ summarise_hfi_support <- function(dat) {
   }
   
   # Show both HFI classes even when one class has zero observed days.
-  
   days |>
     dplyr::group_by(season, population, HFI_class) |>
     dplyr::summarise(
@@ -168,9 +165,11 @@ summarise_hfi_support <- function(dat) {
 }
 
 # 3. Pooled descriptive association: HFI and winter feeding ---------------------
-# Use one animal-day per population/ID/date from the shared model_input, before
-# response-specific filtering. Report Cramer's V separately for each season.
 
+# investigates whether supplementary winter feeding and HFI are associated
+# Use one animal-day per population/ID/date from the shared model_input, before
+# response-specific filtering. 
+# Report Cramer's V separately for each season.
 pooled_hfi_feeding_association <- function(model_input) {
   
   required <- c(

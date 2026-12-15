@@ -4,12 +4,12 @@
 # Input: fitted HFI GAMMs and the matching hourly HR, TB or activity records.
 # Predict Low/High-HFI diel curves, calculate contrasts and biological metrics,
 # and estimate uncertainty by simulating model coefficients.
-# Predictions give equal weight to both sexes and all observed season days;
-# population and individual random intercepts are excluded.
+# Predictions give equal weight to both sexes and all observed season days.
+# Population and individual random intercepts are excluded.
 
 # 1. Standardised diel predictions and pointwise intervals ---------------------
-# Retain the same prediction and contrast output structure used by HFI figures.
 
+# Predict Low- and High-HFI diel curves and their differences.
 predict_hfi_diel <- function(model, dat) {
 
   # Read response/season settings saved with the final fitted model.
@@ -23,7 +23,8 @@ predict_hfi_diel <- function(model, dat) {
   dat <- prepare_hfi_model_data(
     dat, response = settings$response, season = settings$season
   )
-
+  
+  # create the prediction grid
   # Use 96 quarter-hour times, ending at 23:45. For a cyclic diel smooth,
   # 24:00 = 00:00 --> should not be counted a second time
 
@@ -31,9 +32,8 @@ predict_hfi_diel <- function(model, dat) {
   season_days <- sort(unique(dat$season_day))
   HFI_levels <- c("Low HFI", "High HFI")
   sex_levels <- c("f", "m")
-
+  
   # Predict both HFI classes for every observed season day and both sexes.
-
   grid <- tidyr::expand_grid(
     HFI_class = HFI_levels,
     Hour = hours,
@@ -53,45 +53,43 @@ predict_hfi_diel <- function(model, dat) {
       ),
       ID = factor(levels(dat$ID)[1L], levels = levels(dat$ID))
     )
-
+  
   if (anyNA(grid[c("HFI_class", "HFI_by", "sex", "population", "ID")])) {
     stop("HFI prediction grid contains invalid factor levels.")
   }
-
-  # The lpmatrix includes the ordered-factor HFI deviation from the new M2.
-  # Zero the population and ID columns.
-
+  
+  # Construct the prediction matrix and exclude population and
+  # individual random intercepts.
   X <- stats::predict(
     model,
     newdata = as.data.frame(grid),
     type = "lpmatrix",
     discrete = FALSE
   )
-
+  
   if (ncol(X) != length(stats::coef(model)) ||
       any(!is.finite(X))) {
     stop("HFI prediction matrix is incompatible with the fitted model.")
   }
-
+  
   random_cols <- grepl("^s\\((population|ID)\\)", colnames(X))
   X[, random_cols] <- 0
-
-  # Average linear-predictor rows for each HFI class x clock time.
-  # With the Gaussian identity link, this equals averaging predictions.
-  # Equal cell counts ensure each sex and season day contributes equally.
-
+  
+  # Average predictions across sexes and observed season days,
+  # giving equal weight to each combination.
+  # All HFI models use an identity link.
   n_hours <- length(hours)
   group_id <- (
     match(as.character(grid$HFI_class), HFI_levels) - 1L
   ) * n_hours + match(grid$Hour, hours)
-
+  
   group_count <- tabulate(group_id, nbins = 2L * n_hours)
   expected_count <- length(season_days) * length(sex_levels)
-
+  
   if (any(group_count != expected_count)) {
     stop("Incomplete standardisation grid for the HFI diel predictions.")
   }
-
+  
   X_average <- rowsum(X, group = group_id, reorder = TRUE)
   X_average <- sweep(X_average, 1L, group_count, "/")
 
@@ -152,8 +150,8 @@ predict_hfi_diel <- function(model, dat) {
 }
 
 # 2. Helpers for diel metrics --------------------------------------------------
-# Compute extrema on a 24-hour circle without counting midnight twice.
 
+# Convert decimal hours to HH:MM
 hfi_clock <- function(hour) {
 
   # Express decimal hours as HH:MM.
@@ -168,6 +166,7 @@ hfi_clock <- function(hour) {
   value
 }
 
+# Calculate minimum, maximum, mean, amplitude and timing
 hfi_curve_summary <- function(values, hours) {
 
   # Columns are individual fitted/simulated curves; rows are clock times.
@@ -212,6 +211,7 @@ hfi_curve_summary <- function(values, hours) {
 
 # 3. Point estimates for HFI diel metrics -------------------------------------
 
+# Extract biological metrics and HFI differences
 extract_hfi_metrics <- function(model, prediction) {
 
   # Confirm that the summary and prediction matrices match the fitted model.
@@ -244,7 +244,7 @@ extract_hfi_metrics <- function(model, prediction) {
   }
 
   # Verify that the supplied fitted model generated these predictions.
-  # This prevents accidentally pairing an annual curve with another GAMM.
+  # Ensure that the diel predictions belong to the supplied model.
 
   beta <- stats::coef(model)
   if (!isTRUE(all.equal(
@@ -343,9 +343,9 @@ extract_hfi_metrics <- function(model, prediction) {
 }
 
 # 4. Uncertainty in HFI metrics ------------------------------------------------
+
 # Simulate coefficients once and retain their covariance across HFI classes.
 # Each draw gets new extrema.
-
 hfi_clock_interval <- function(draw_hours, reference_hour) {
 
   if (!is.finite(reference_hour)) {
@@ -365,6 +365,7 @@ hfi_clock_interval <- function(draw_hours, reference_hour) {
   (reference_hour + ci) %% 24
 }
 
+# Calculate uncertainty using 2,000 coefficient simulations
 simulate_hfi_metrics <- function(
     model, prediction,
     point_metrics = extract_hfi_metrics(model, prediction),
@@ -398,10 +399,7 @@ simulate_hfi_metrics <- function(
   # Use the same coefficient draw for Low and High HFI.
 
   beta <- stats::coef(model)
-  V <- tryCatch(
-    stats::vcov(model, unconditional = TRUE),
-    error = function(e) stats::vcov(model)
-  )
+  V <- model_covariance(model)
 
   if (!identical(dim(V), c(length(beta), length(beta))) ||
       any(!is.finite(V))) {
@@ -470,8 +468,8 @@ simulate_hfi_metrics <- function(
     "Minimum hourly difference" = diff$min_hour
   )
 
-  # Add simulation SD and percentile intervals, estimate column or 
-  # class_metrics/contrasts return structure.
+  # Add simulation-based standard errors and 95% intervals
+  # to the estimated metrics.
 
   add_intervals <- function(rows, value_draws, clock_draws = list(),
                             by_class = FALSE) {
@@ -513,15 +511,15 @@ simulate_hfi_metrics <- function(
 
     rows
   }
-
+  
   class_metrics <- add_intervals(
     point_metrics$class_metrics, class_draws, class_hours, by_class = TRUE
   )
-
+  
   contrasts <- add_intervals(
     point_metrics$contrasts, contrast_draws, contrast_hours
   )
-
+  
   return(list(
     class_metrics = class_metrics,
     contrasts = contrasts,

@@ -43,26 +43,31 @@ assemble_annual_panels <- function(p_hr, p_tb, tag_position = c(0.02, 0.98)) {
   )
 }
 
+# Save a manuscript figure as a PDF and a 600-dpi TIFF.
+# Figure dimensions are specified in millimetres.
 
-# Save a manuscript figure as an A4 landscape PDF and a 600-dpi TIFF.
-# Retain the figure-specific graphics devices; ... supplies PDF options only.
 save_manuscript_pair <- function(
-    plot, folder, stem, pdf_device, tiff_device = NULL, ...
+    plot, folder, stem, pdf_device,
+    tiff_device = NULL,
+    width = 297, height = 210, ...
 ) {
+  
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  
   pdf_file <- file.path(folder, paste0(stem, ".pdf"))
   tiff_file <- file.path(folder, paste0(stem, ".tiff"))
   
   ggplot2::ggsave(
     filename = pdf_file, plot = plot,
-    width = 297, height = 210, units = "mm",
+    width = width, height = height, units = "mm",
     device = pdf_device, bg = "white", ...
   )
   
   ggplot2::ggsave(
     filename = tiff_file, plot = plot,
-    width = 297, height = 210, units = "mm",
-    device = tiff_device, dpi = 600, compression = "lzw", bg = "white"
+    width = width, height = height, units = "mm",
+    device = tiff_device,
+    dpi = 600, compression = "lzw", bg = "white"
   )
   
   c(pdf_file, tiff_file)
