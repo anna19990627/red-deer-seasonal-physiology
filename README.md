@@ -28,7 +28,7 @@ You do not need to install the individual R packages manually. The project inclu
 
 On the GitHub repository web page, select **Code → Download ZIP**. Extract the ZIP file to a folder on your computer. Alternatively, clone the repository using Git if you are familiar with it.
 
-Open the file `clean_code_functional_ecology.Rproj`. This opens the R project and tells R where to find all the files that belong to the project.
+Open the file `red-deer-seasonal-physiology.Rproj`. This opens the R project and tells R where to find all the files that belong to the project.
 
 ### Step 3: Restore the R packages
 
@@ -144,8 +144,8 @@ Both documents contain the detailed study methods, sample summaries, model compa
 ## 5. How the repository is organised
 
 ``` text
-clean_code_functional_ecology/
-├── clean_code_functional_ecology.Rproj
+red-deer-seasonal-physiology/
+├── red-deer-seasonal-physiology.Rproj
 ├── _targets.R                 # Main pipeline structure
 ├── renv.lock                  # Recorded R package versions
 ├── renv/                      # Package environment setup
