@@ -37,6 +37,12 @@
 !renv/settings.json
 
 # ============================================================
+# Licence and citation metadata
+# ============================================================
+!LICENSE
+!CITATION.cff
+
+# ============================================================
 # ALWAYS IGNORE: Generated files and sensitive datasets
 # ============================================================
 
@@ -67,3 +73,11 @@
 **/*.RData
 **/*.csv
 **/*.xlsx
+
+# Research datasets and local session history
+/data/
+**/.Rhistory
+**/.Renviron
+
+# Local working notes
+/notes/

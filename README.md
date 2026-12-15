@@ -5,7 +5,7 @@ This repository contains the R code used to analyse annual and daily variation i
 The analysis is organised into three parts:
 
 | Analysis | Research question | Data used in the models |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | Temporal | How do heart rate and rumen temperature vary throughout the year and across the day? | Hourly medians |
 | Seasonal modulation | How do annual patterns of heart rate, rumen temperature and activity differ between sexes and supplementary winter-feeding regimes? | Daily medians and daily maxima of hourly median activity |
 | Human footprint (HFI) | How are diel patterns of physiology and activity associated with human footprint in summer and winter? | Hourly medians + a daily HFI classification |
@@ -32,7 +32,7 @@ Open the file `clean_code_functional_ecology.Rproj`. This opens the R project an
 
 ### Step 3: Restore the R packages
 
-The project uses `renv` to record and recover the packages and their exact versions used in the analysis. When you open the project, R automatically sets up its own package environment. So even if you have previously used these packages before for other projects, `renv` will make sure you are using the same version used in this analysis to ensure reproducability.
+The project uses `renv` to record and recover the packages and their exact versions used in the analysis. When you open the project, R automatically sets up its own package environment. So even if you have previously used these packages before for other projects, `renv` will make sure you are using the same version used in this analysis to ensure reproducibility.
 
 In the RStudio Console, run:
 
@@ -59,7 +59,7 @@ The dataset is **not** included in this repository. You will need to obtain it f
 The input contains one record per animal and hour. The following columns are present in the data set:
 
 | Column | Description |
-|----|----|
+|------------------------------------|------------------------------------|
 | `ID` | Unique individual identifier |
 | `population` | Study population identifier |
 | `sex` | Sex, coded as `f` or `m` |
@@ -84,7 +84,7 @@ Once the packages are installed and the dataset is in the `data/` folder, run th
 targets::tar_make()
 ```
 
-This is the main command needed to reproduce the analysis. It reads `_targets.R`, loads the functions in `R/` and runs the four pipelines stored in `pipeline/`. These pipelines tell R the order and dependencies of the several working steps.
+This is the main command needed to reproduce the analysis. It reads `_targets.R`, loads the functions in `R/` and runs the four pipeline modules stored in `pipeline/`. These pipelines tell R the order and dependencies of the several working steps.
 
 The first run prepares analysis specific datasets, fits all models, calculates the predictions, and diagnostics and builds figures. It can be computationally demanding and will take some time. Leave the R session running until the pipeline finishes.
 
@@ -95,7 +95,7 @@ The results of individual steps are saved in a folder called `_targets/` as targ
 The pipeline creates the `outputs/` folder automatically. It contains the following subfolders:
 
 | Folder | Contents |
-|----|----|
+|------------------------------------|------------------------------------|
 | `data_summary/` | Population summaries, sample sizes, data coverage and input quality checks |
 | `diagnostics/` | Model summaries, diagnostic plots, autocorrelation, basis-dimension and more |
 | `temporal_figures/` | Annual physiological curves, diel-amplitude figures |
@@ -170,12 +170,12 @@ The `R/` folder contains the functions that define how calculations are performe
 The function files use consistent names across the three analyses:
 
 | File or group of files | Purpose |
-|----|----|
+|------------------------------------|------------------------------------|
 | `data_summary.R`, `data_preparation.R` | Input checks, data coverage, analysis-specific datasets |
 | `model_helpers.R`, `model_diagnostics.R` | Shared modelling utilities and diagnostics |
 | `*_model.R` | Model comparison and final model fitting |
 | `*_predictions.R` | Model predictions and uncertainty estimation |
-| `temporal_diel.R` | Annual variation in diel amplitudes, extrema and timing |
+| `temporal_diel_predictions.R` | Annual variation in diel amplitudes, extrema and timing |
 | `*_observations.R` | Observed or model-adjusted data summaries |
 | `*_figures.R` | Figures |
 | `figure_helpers.R` | Shared figure formatting, calendar labels, panel arrangement and export functions |

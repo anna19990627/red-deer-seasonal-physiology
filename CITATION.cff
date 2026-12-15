@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this analysis code, please cite this software."
+title: "Seasonal physiology in free-ranging red deer varies with sex and anthropogenic context: analysis code"
+type: software
+authors:
+  - family-names: "Stubbe"
+    given-names: "Anna"
+repository-code: "https://github.com/anna19990627/clean_code_functional_ecology"
+url: "https://github.com/anna19990627/clean_code_functional_ecology"
+license: MIT
