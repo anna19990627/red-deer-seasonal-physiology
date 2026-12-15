@@ -1,12 +1,12 @@
 # =============================================================================
 # 02 | TEMPORAL BASELINE
 # =============================================================================
-# Scope: temporal model selection, final fitting and validation for HR and TB.
-# Implemented: annual metrics, simulations and figures for HR and TB.
-# HR settings:       k = 12 / 6 / c(6, 12), rho = 0.68.
-# TB settings:       k = 10 / 6 / c(6, 8),  rho = 0.69.
-# Each no-AR comparison uses the same k settings with rho = 0.
-# Sourced by _targets.R. Do not run this as an independent pipeline.
+# Fit hourly HR and TB models to describe annual and diel physiology.
+# Compare candidate models using ML/AIC and refit the selected models
+# with fREML and AR(1).
+# Calculate annual trajectories, seasonal variation in diel amplitude,
+# annual-average diel rhythms and associated uncertainty.
+# Sourced by _targets.R.
 
 temporal_targets <- list(
   
@@ -112,12 +112,6 @@ temporal_targets <- list(
     )
   ),
   
-  tar_target(
-    temporal_hr_obs_file,
-    save_observed_plot(temporal_hr_obs_plot, "HR"),
-    format = "file"
-  ),
-  
   # 3. Rumen temperature -----------------------------------------------
   
   ## 3.1 Rumen temperature: ML candidate selection ------------------------
@@ -208,13 +202,7 @@ temporal_targets <- list(
     )
   ),
   
-  tar_target(
-    temporal_tb_obs_file,
-    save_observed_plot(temporal_tb_obs_plot, "TB"),
-    format = "file"
-  ),
-  
-  # 4. Combined HR/TB manuscript figure ---------------------------------
+  # 4. Annual physiological trajectories: manuscript figure ---------------
   
   tar_target(
     temporal_annual_figure,
@@ -227,7 +215,7 @@ temporal_targets <- list(
     format = "file"
   ),
   
-  # 5. Annual modulation of diel amplitude --------------------------------
+  # 5. Annual variation in diel amplitude ---------------------------------
   
   ## 5.1 Model-derived diel amplitudes and uncertainty --------------------
   
@@ -277,7 +265,7 @@ temporal_targets <- list(
     )
   ),
   
-  # 6. Annual-average diel physiology: SUPPLEMENT ---------------------
+  # 6. Annual-average diel rhythms: supplementary figure ------------------
   
   tar_target(
     temporal_hr_mean_diel,

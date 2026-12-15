@@ -1,10 +1,12 @@
 # =============================================================================
 # 04 | HUMAN FOOTPRINT INDEX (HFI)
 # =============================================================================
-# Hourly HR, TB and activity models fitted separately for summer and winter.
-# Compare M0-M2 using ML/AIC; refit the selected structure with fREML/AR(1).
-# M2 uses the shared diel smooth plus an ordered-factor High-HFI deviation.
-# Standardised predictions and descriptive observations serve different purposes.
+# Fit hourly HR, TB and activity models separately for summer and winter.
+# Assess differences in diel trajectories between Low and High HFI.
+# Compare candidate models using ML/AIC and refit the selected models
+# with fREML and AR(1).
+# Calculate standardised predictions, contrasts and diel metrics.
+# Sourced by _targets.R.
 
 hfi_targets <- list(
   
@@ -34,7 +36,7 @@ hfi_targets <- list(
     summarise_hfi_support(hr_hfi)
   ),
   
-  ## 2.2 Summer: data and ML model selection --------------------------
+  ## 2.2 Summer: data preparation and model fitting
   
   tar_target(
     hfi_hr_summer_data,
@@ -115,7 +117,7 @@ hfi_targets <- list(
     )
   ),
   
-  ## 2.2.3 Descriptive observations for supplement -------------------------
+  ## 2.2.3 Model-adjusted observations for supplementary figures ---------
   
   tar_target(
     hfi_hr_summer_observed,
@@ -207,7 +209,7 @@ hfi_targets <- list(
     )
   ),
   
-  ## 2.3.3 Descriptive observations for supplement -------------------------
+  ## 2.3.3 Model-adjusted observations for supplementary figures --------------
   
   tar_target(
     hfi_hr_winter_observed,
@@ -308,7 +310,7 @@ hfi_targets <- list(
     )
   ),
   
-  ## 3.2.3 Descriptive observations for supplement -------------------------
+  ## 3.2.3 Model-adjusted observations for supplementary figures -------------
   
   tar_target(
     hfi_tb_summer_observed,
@@ -400,7 +402,7 @@ hfi_targets <- list(
     )
   ),
   
-  ## 3.3.3 Descriptive observations for supplement -------------------------
+  ## 3.3.3 Model-adjusted observations for supplementary figures -------------
   
   tar_target(
     hfi_tb_winter_observed,
@@ -501,7 +503,7 @@ hfi_targets <- list(
     )
   ),
   
-  ## 4.2.3 Descriptive observations for supplement -------------------------
+  ## 4.2.3 Model-adjusted observations for supplementary figures -------------
   
   tar_target(
     hfi_activity_summer_observed,
@@ -593,7 +595,7 @@ hfi_targets <- list(
     )
   ),
   
-  ## 4.3.3 Descriptive observations for supplement -------------------------
+  ## 4.3.3 Model-adjusted observations for supplementary figures -------------
   
   tar_target(
     hfi_activity_winter_observed,
@@ -656,12 +658,6 @@ hfi_targets <- list(
   tar_target(
     hfi_combined_main_files,
     save_hfi_combined_figure(hfi_combined_main_figure, "main"),
-    format = "file"
-  ),
-  
-  tar_target(
-    hfi_combined_supplement_files,
-    save_hfi_combined_figure(hfi_combined_supplement_figure, "supplement"),
     format = "file"
   )
 )

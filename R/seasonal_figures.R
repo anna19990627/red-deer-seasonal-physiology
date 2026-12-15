@@ -105,41 +105,7 @@ plot_seasonal_annual <- function(
   p
 }
 
-# 3. Annual contrast curves ----------------------------------------------------
-
-plot_seasonal_contrast <- function(
-    annual,
-    focal = c("feeding_all", "sex_all"),
-    y_label = "Difference (response units)"
-) {
-  focal <- match.arg(focal)
-  required <- c("focal", "doy", "fit", "lower", "upper")
-  missing <- setdiff(required, names(annual$contrasts))
-  if (length(missing) > 0L) {
-    stop("Missing annual contrast columns: ", paste(missing, collapse = ", "))
-  }
-  d <- dplyr::filter(annual$contrasts, .data$focal == .env$focal)
-  if (nrow(d) == 0L) {
-    stop("No contrasts for focal = ", focal)
-  }
-  
-  ggplot2::ggplot(d, ggplot2::aes(x = doy, y = fit)) +
-    ggplot2::geom_hline(
-      yintercept = 0, colour = "grey50", linetype = "dashed"
-    ) +
-    ggplot2::geom_ribbon(
-      ggplot2::aes(ymin = lower, ymax = upper),
-      fill = "grey75", alpha = 0.6
-    ) +
-    ggplot2::geom_line(linewidth = 1.1, colour = "black") +
-    annual_month_scale(
-      expand = ggplot2::expansion(mult = c(0.005, 0.005))
-    ) +
-    ggplot2::labs(x = "Month", y = y_label) +
-    seasonal_plot_theme()
-}
-
-# 4. Shared annual-curve annotation data ---------------------------------------
+# 3. Shared annual-curve annotation data ---------------------------------------
 # dx = horizontal displacement in days; dy = fraction of the prediction range.
 # Adjust these offsets to move individual labels without changing the metrics.
 
@@ -334,7 +300,7 @@ seasonal_annotation_data <- function(
     )
 }
 
-# 5. Shared annotation drawing layers ----------------------------------------
+# 4. Shared annotation drawing layers ----------------------------------------
 
 add_seasonal_annotations <- function(plot, annual, focal, response) {
   annotations <- seasonal_annotation_data(
@@ -366,7 +332,7 @@ add_seasonal_annotations <- function(plot, annual, focal, response) {
     ggplot2::theme(plot.margin = ggplot2::margin(14, 20, 10, 10))
 }
 
-# 6. Combined annual HR/TB manuscript figure ----------------------------------
+# 5. Combined annual HR/TB manuscript figure ----------------------------------
 
 make_seasonal_annual_figure <- function(
     hr_metrics, tb_metrics,
@@ -399,7 +365,7 @@ make_seasonal_annual_figure <- function(
   assemble_annual_panels(hr, tb)
 }
 
-# 7. Export combined manuscript figure ----------------------------------------
+# 6. Export combined manuscript figure ----------------------------------------
 
 save_seasonal_annual_figure <- function(
     plot, stem = "seasonal_feeding_HR_TB"
@@ -414,7 +380,7 @@ save_seasonal_annual_figure <- function(
   )
 }
 
-# 8. Model-adjusted observations with standardised annual curves ----------------
+# 7. Model-adjusted observations with standardised annual curves ----------------
 
 plot_seasonal_standardised_supplement <- function(
     dat, model, annual,
@@ -435,7 +401,7 @@ plot_seasonal_standardised_supplement <- function(
     )
 }
 
-# 9. Optional export of supplementary plots -----------------------------------
+# 8. Optional export of supplementary plots -----------------------------------
 
 save_seasonal_observed_plot <- function(plot, response, focal = "feeding_all") {
   focal <- match.arg(focal, c("feeding_all", "sex_all"))

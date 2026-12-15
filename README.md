@@ -5,9 +5,9 @@ This repository contains the R code used to analyse annual and daily variation i
 The analysis is organised into three parts:
 
 | Analysis | Research question | Data used in the models |
-|-----------------|--------------------------------------|-----------------|
+|----|----|----|
 | Temporal | How do heart rate and rumen temperature vary throughout the year and across the day? | Hourly medians |
-| Seasonal modulation | How do annual patterns of heart rate, rumen temperature and activity differ between sexes and supplementary winter-feeding regimes? | Daily medians |
+| Seasonal modulation | How do annual patterns of heart rate, rumen temperature and activity differ between sexes and supplementary winter-feeding regimes? | Daily medians and daily maxima of hourly median activity |
 | Human footprint (HFI) | How are diel patterns of physiology and activity associated with human footprint in summer and winter? | Hourly medians + a daily HFI classification |
 
 All analyses are coordinated by the R package `targets`. This means that the scripts do not need to be run individually or in a particular order. The pipeline organizes data preparation, model selection, model fitting, diagnostics, predictions, uncertainty estimation and figure generation autonomously. The supplementary material is generated afterwards using Quarto.
@@ -59,7 +59,7 @@ The dataset is **not** included in this repository. You will need to obtain it f
 The input contains one record per animal and hour. The following columns are present in the data set:
 
 | Column | Description |
-|------------------------|------------------------------------------------|
+|----|----|
 | `ID` | Unique individual identifier |
 | `population` | Study population identifier |
 | `sex` | Sex, coded as `f` or `m` |
@@ -95,7 +95,7 @@ The results of individual steps are saved in a folder called `_targets/` as targ
 The pipeline creates the `outputs/` folder automatically. It contains the following subfolders:
 
 | Folder | Contents |
-|------------------------|------------------------------------------------|
+|----|----|
 | `data_summary/` | Population summaries, sample sizes, data coverage and input quality checks |
 | `diagnostics/` | Model summaries, diagnostic plots, autocorrelation, basis-dimension and more |
 | `temporal_figures/` | Annual physiological curves, diel-amplitude figures |
@@ -170,7 +170,7 @@ The `R/` folder contains the functions that define how calculations are performe
 The function files use consistent names across the three analyses:
 
 | File or group of files | Purpose |
-|------------------------------|------------------------------------------|
+|----|----|
 | `data_summary.R`, `data_preparation.R` | Input checks, data coverage, analysis-specific datasets |
 | `model_helpers.R`, `model_diagnostics.R` | Shared modelling utilities and diagnostics |
 | `*_model.R` | Model comparison and final model fitting |
@@ -178,3 +178,4 @@ The function files use consistent names across the three analyses:
 | `temporal_diel.R` | Annual variation in diel amplitudes, extrema and timing |
 | `*_observations.R` | Observed or model-adjusted data summaries |
 | `*_figures.R` | Figures |
+| `figure_helpers.R` | Shared figure formatting, calendar labels, panel arrangement and export functions |

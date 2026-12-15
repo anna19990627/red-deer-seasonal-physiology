@@ -44,6 +44,7 @@ data_targets <- list(
     model_preflight(model_input)
   ),
   
+  # Summarise sampling effort in the final analysis datasets.
   tar_target(
     sample_support,
     make_sample_support(
@@ -56,7 +57,7 @@ data_targets <- list(
     )
   ),
   
-  # Retain the data_summaries target used by the supplementary report.
+  # Combine descriptive summaries and quality checks for reporting.
   tar_target(
     data_summaries,
     list(

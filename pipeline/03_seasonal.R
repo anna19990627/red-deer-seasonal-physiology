@@ -30,7 +30,7 @@ seasonal_targets <- list(
       daily_stat = "max", min_hours = 20L)
   ),
   
-  # 2. Activity --------------------------------------------------------
+  # 2. Daily median and maximum activity ----------------------------------
   
   ## 2.1 Activity: ML candidate selection ---------------------------------
   
@@ -361,35 +361,7 @@ seasonal_targets <- list(
     )
   ),
   
-  # 5. Standardised feeding figures ---------------------------------------
-  
-  tar_target(
-    seasonal_hr_feeding_all_plot,
-    plot_seasonal_annual(
-      seasonal_hr_annual, "feeding_all", "Heart rate (bpm)"
-    )
-  ),
-  
-  tar_target(
-    seasonal_tb_feeding_all_plot,
-    plot_seasonal_annual(
-      seasonal_tb_annual, "feeding_all", "Rumen temperature (°C)"
-    )
-  ),
-  
-  tar_target(
-    seasonal_hr_feeding_all_contrast_plot,
-    plot_seasonal_contrast(
-      seasonal_hr_annual, "feeding_all", "Fed - unfed (bpm)"
-    )
-  ),
-  
-  tar_target(
-    seasonal_tb_feeding_all_contrast_plot,
-    plot_seasonal_contrast(
-      seasonal_tb_annual, "feeding_all", "Fed - unfed (°C)"
-    )
-  ),
+  # 5. Feeding-specific manuscript figure -------------------------------
   
   tar_target(
     seasonal_annual_figure,
@@ -407,7 +379,7 @@ seasonal_targets <- list(
     format = "file"
   ),
   
-  # 6. Standardised sex figures -------------------------------------------
+  # 6.Sex-specific manuscript figure -----------------------------------
   
   tar_target(
     seasonal_sex_figure,
@@ -427,7 +399,7 @@ seasonal_targets <- list(
     format = "file"
   ),
   
-  # 7. Standardised sex curves with model-adjusted observations ------------
+  # 7. Sex-specific supplementary figures -------------------------------
   
   tar_target(
     seasonal_hr_sex_supp_plot,
@@ -473,7 +445,7 @@ seasonal_targets <- list(
     )
   ),
   
-  # 8. Standardised feeding curves with model-adjusted observations --------
+  # 8. Feeding-specific supplementary figures ---------------------------
   
   tar_target(
     seasonal_hr_feeding_supp_plot,
